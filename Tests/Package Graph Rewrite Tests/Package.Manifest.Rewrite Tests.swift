@@ -35,7 +35,7 @@ extension `Package.Manifest.Rewrite Tests`.`Package.Manifest.Rewrite` {
         let outcome = rewrite(
             """
             let package = Package(name: "p", dependencies: [
-                .package(url: "https://github.com/rule-codes/point", branch: "main", traits: ["Affine"]),
+                .package(url: "https://github.com/swift-atoms/swift-point.git", branch: "main", traits: ["Affine"]),
             ])
             """
         )
@@ -43,7 +43,7 @@ extension `Package.Manifest.Rewrite Tests`.`Package.Manifest.Rewrite` {
         #expect(
             outcome.source == """
                 let package = Package(name: "p", dependencies: [
-                    .package(url: "https://github.com/rule-codes/point", .upToNextMinor(from: "0.0.100"), traits: ["Affine"]),
+                    .package(url: "https://github.com/swift-atoms/swift-point.git", .upToNextMinor(from: "0.0.100"), traits: ["Affine"]),
                 ])
                 """
         )
@@ -58,7 +58,7 @@ extension `Package.Manifest.Rewrite Tests`.`Package.Manifest.Rewrite` {
             """
             let package = Package(name: "p", dependencies: [
                 .package(
-                    url: "https://github.com/rule-codes/terminal",
+                    url: "https://github.com/swift-atoms/swift-terminal.git",
                     branch: "main",
                     traits: ["Error"]
                 ),
@@ -91,10 +91,10 @@ extension `Package.Manifest.Rewrite Tests`.`Package.Manifest.Rewrite` {
         let outcome = rewrite(
             """
             let package = Package(name: "p", dependencies: [
-                .package(url: "https://github.com/rule-codes/ascii", branch: "main", traits: ["Parser"]),
-                .package(url: "https://github.com/rule-codes/point", branch: "main"),
+                .package(url: "https://github.com/swift-atoms/swift-ascii.git", branch: "main", traits: ["Parser"]),
+                .package(url: "https://github.com/swift-atoms/swift-point.git", branch: "main"),
                 .package(
-                    url: "https://github.com/rule-codes/storage",
+                    url: "https://github.com/swift-molecules/swift-storage.git",
                     branch: "main",
                     traits: [.trait(name: "Memory", condition: .when(traits: ["A"]))]
                 )
@@ -115,7 +115,7 @@ extension `Package.Manifest.Rewrite Tests`.`Package.Manifest.Rewrite` {
         let outcome = rewrite(
             """
             let package = Package(name: "p", dependencies: [
-                .package(url: "https://github.com/rule-codes/ascii", branch: "main"),
+                .package(url: "https://github.com/swift-atoms/swift-ascii.git", branch: "main"),
             ])
             """,
             removals: ["swift-ascii"]
@@ -130,7 +130,7 @@ extension `Package.Manifest.Rewrite Tests`.`Package.Manifest.Rewrite` {
         let outcome = rewrite(
             """
             let package = Package(name: "p", dependencies: [
-                .package(url: "https://github.com/rule-codes/text", branch: "main", traits: ["Byte", "Other", .trait(name: "Index", condition: .when(traits: ["X"]))]),
+                .package(url: "https://github.com/swift-atoms/swift-text.git", branch: "main", traits: ["Byte", "Other", .trait(name: "Index", condition: .when(traits: ["X"]))]),
             ])
             """,
             conditions: ["swift-text": ["Byte": ["Text"], "Index": ["Text", "All"]]]
@@ -148,8 +148,8 @@ extension `Package.Manifest.Rewrite Tests`.`Package.Manifest.Rewrite` {
         let outcome = rewrite(
             """
             let package = Package(name: "p", dependencies: [
-                .package(url: "https://github.com/rule-codes/point", branch: "main"),
-                .package(url: "https://github.com/rule-codes/cpu", revision: "abc"),
+                .package(url: "https://github.com/swift-atoms/swift-point.git", branch: "main"),
+                .package(url: "https://github.com/swift-atoms/swift-cpu.git", revision: "abc"),
             ])
             """
         )
