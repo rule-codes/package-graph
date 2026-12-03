@@ -1,6 +1,6 @@
 # package-graph
 
-Use this package when you have a folder of local SwiftPM packages and need to know how they depend on each other: what a change to one package affects, in what order to build them, or where the cycles are. Start from `Package.Workspace.discover(at:configuration:)` and build a `Package.Graph` from the result. Use `Package.Trait.Mismatch.all(in:)` to find trait requests that SwiftPM's resolver never sees, and the `Package Graph Rewrite` product to move branch dependencies to versions with `Package.Manifest.Rewrite`. The `package-graph` executable runs the same queries from the command line. The manifest types themselves come from swift-spm-standard.
+Use this package when you have a folder of local SwiftPM packages and need to know how they depend on each other: what a change to one package affects, in what order to build them, or where the cycles are. Start from `Package.Workspace.discover(at:configuration:)` and build a `Package.Graph` from the result. Use `Package.Trait.Mismatch.all(in:)` to find trait requests that SwiftPM's resolver never sees, and the `Package Graph Rewrite` product to move branch dependencies to versions with `Package.Manifest.Rewrite`. The `package-graph` executable runs the same queries from the command line. The manifest types themselves come from the `Package Manager Model` product of package-manager.
 
 ## Laws
 

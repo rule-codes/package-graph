@@ -17,12 +17,12 @@ let package = Package(
         .executable(name: "package-graph", targets: ["Package Graph CLI"]),
     ],
     dependencies: [
+        .package(url: "https://github.com/rule-codes/uri-standard", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/graph",
             branch: "main",
             traits: ["Algorithms"]
         ),
-        .package(url: "https://github.com/rule-codes/spm-standard", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/package-manager",
             branch: "main"
@@ -44,7 +44,7 @@ let package = Package(
             name: "Package Graph",
             dependencies: [
                 .product(name: "Graph", package: "graph"),
-                .product(name: "SPM Standard", package: "spm-standard"),
+                .product(name: "Package Manager Model", package: "package-manager"),
                 .product(name: "Package Manager", package: "package-manager"),
                 .product(name: "File System", package: "file-system"),
                 .product(name: "Path", package: "path"),
@@ -77,6 +77,7 @@ let package = Package(
                 .target(name: "Package Graph"),
                 .product(name: "Environment", package: "environment"),
                 .product(name: "File System", package: "file-system"),
+                .product(name: "URI Standard Library Integration", package: "uri-standard"),
             ]
         ),
         .testTarget(
