@@ -30,7 +30,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/environment", branch: "main"),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
         .package(url: "https://github.com/rule-codes/path", branch: "main"),
-        .package(url: "https://github.com/rule-codes/arguments", branch: "main"),
+        .package(url: "https://github.com/rule-codes/command", branch: "main"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
         .package(url: "https://github.com/rule-codes/ascii", branch: "main", traits: ["Coder", "Parser", "Serializer"]),
         .package(url: "https://github.com/rule-codes/coder", branch: "main", traits: ["Carrier", "Map"]),
@@ -66,7 +66,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Package Graph"),
                 .target(name: "Package Graph Rewrite"),
-                .product(name: "Command", package: "arguments"),
+                .product(name: "Command", package: "command"),
                 .product(name: "File System", package: "file-system"),
             ],
             path: "Sources/Package Graph CLI"
