@@ -34,7 +34,7 @@ let package = Package(
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
         .package(url: "https://github.com/rule-codes/ascii", branch: "main", traits: ["Coder", "Parser", "Serializer"]),
         .package(url: "https://github.com/rule-codes/coder", branch: "main", traits: ["Carrier", "Map"]),
-        .package(url: "https://github.com/rule-codes/ratio", branch: "main", traits: ["Bit", "Ordinal", "Difference"]),
+        .package(url: "https://github.com/rule-codes/ratio", branch: "main", traits: ["Ordinal", "Difference"]),
         .package(url: "https://github.com/rule-codes/span", branch: "main", traits: ["Iterator"]),
         .package(url: "https://github.com/rule-codes/finite", branch: "main", traits: ["Tagged"]),
         .package(url: "https://github.com/rule-codes/memory", branch: "main", traits: ["Lock", "Map", "Shared", "Cursor"]),
