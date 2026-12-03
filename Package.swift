@@ -17,7 +17,7 @@ let package = Package(
         .executable(name: "package-graph", targets: ["Package Graph CLI"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/uri-standard", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/graph",
             branch: "main",
@@ -77,7 +77,7 @@ let package = Package(
                 .target(name: "Package Graph"),
                 .product(name: "Environment", package: "environment"),
                 .product(name: "File System", package: "file-system"),
-                .product(name: "URI Standard Library Integration", package: "uri-standard"),
+                .product(name: "RFC 3986 Standard Library Integration", package: "ietf-rfc-3986"),
             ]
         ),
         .testTarget(

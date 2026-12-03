@@ -1,7 +1,7 @@
 import File_System
 import Path
 import Testing
-import URI_Standard_Library_Integration
+import RFC_3986_Standard_Library_Integration
 
 @testable import Package_Graph
 
