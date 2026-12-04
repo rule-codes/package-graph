@@ -648,6 +648,7 @@ extension PackageGraph.TraitMismatches {
             switch mismatch.kind {
             case .unused:
                 kind = "unused"
+
             case .guarded(let guards):
                 kind = "used only under \(guards.sorted().joined(separator: ", "))"
             }
@@ -655,8 +656,10 @@ extension PackageGraph.TraitMismatches {
             switch mismatch.consequences {
             case nil:
                 consequences = "dependency not in workspace"
+
             case let identities? where identities.isEmpty:
                 consequences = "misses nothing"
+
             case let identities?:
                 missing += 1
                 consequences = "misses \(identities.map(\.underlying).joined(separator: ", "))"

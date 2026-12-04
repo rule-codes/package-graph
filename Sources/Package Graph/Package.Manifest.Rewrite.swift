@@ -59,8 +59,10 @@ extension Package.Manifest.Rewrite {
                 switch dependency {
                 case .product(_, let package):
                     referenced.insert(package.underlying.lowercased())
+
                 case .byName(let name) where !local.contains(name):
                     referenced.insert(name.lowercased())
+
                 case .target, .byName:
                     continue
                 }
@@ -74,8 +76,10 @@ extension Package.Manifest.Rewrite {
             switch mismatch.kind {
             case .unused where referenced.contains(identity):
                 retained.insert(identity)
+
             case .unused:
                 removals.insert(identity)
+
             case .guarded(let guards):
                 for trait in mismatch.traits where trait.name != "default" {
                     conditions[identity, default: [:]][trait.name] = guards

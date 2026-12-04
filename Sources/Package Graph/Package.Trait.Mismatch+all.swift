@@ -77,8 +77,10 @@ extension Package.Trait.Mismatch {
                     switch dependency {
                     case .target(let local):
                         pending.append(local.underlying)
+
                     case .byName(let local) where targets[local] != nil:
                         pending.append(local)
+
                     case .product, .byName:
                         continue
                     }
@@ -92,8 +94,10 @@ extension Package.Trait.Mismatch {
                     switch dependency {
                     case .product(_, let package):
                         token = package.underlying.lowercased()
+
                     case .byName(let product) where targets[product] == nil:
                         token = product.lowercased()
+
                     case .target, .byName:
                         continue
                     }
