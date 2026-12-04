@@ -12,6 +12,7 @@
 !/NOTICE.md
 !/README.md
 !/.gitignore
+!/package-graph-cli
 
 /.github/*
 !/.github/workflows

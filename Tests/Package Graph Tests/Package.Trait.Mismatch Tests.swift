@@ -51,7 +51,7 @@ extension `Package.Trait.Mismatch Tests`.`Package.Trait.Mismatch` {
             package("kernel", dependencies: [("serializer", [.init(name: "Always")])])
         ])
 
-        #expect(mismatches.map(\.kind) == [.unused])
+        #expect(mismatches.map(\.use) == [.unused])
         #expect(mismatches.map(\.traits) == [[.init(name: "Always")]])
         #expect(mismatches.map(\.consequences) == [nil])
     }
@@ -66,7 +66,7 @@ extension `Package.Trait.Mismatch Tests`.`Package.Trait.Mismatch` {
             )
         ])
 
-        #expect(mismatches.map(\.kind) == [.unused])
+        #expect(mismatches.map(\.use) == [.unused])
     }
 
     @Test
@@ -75,7 +75,7 @@ extension `Package.Trait.Mismatch Tests`.`Package.Trait.Mismatch` {
             package("kernel", dependencies: [("serializer", [.init(name: "default")])])
         ])
 
-        #expect(mismatches.map(\.kind) == [.unused])
+        #expect(mismatches.map(\.use) == [.unused])
     }
 
     @Test
@@ -112,7 +112,7 @@ extension `Package.Trait.Mismatch Tests`.`Package.Trait.Mismatch` {
             )
         ])
 
-        #expect(mismatches.map(\.kind) == [.guarded(by: ["Text"])])
+        #expect(mismatches.map(\.use) == [.guarded(by: ["Text"])])
     }
 
     @Test
@@ -157,7 +157,7 @@ extension `Package.Trait.Mismatch Tests`.`Package.Trait.Mismatch` {
             )
         ])
 
-        #expect(mismatches.map(\.kind) == [.guarded(by: ["Text"])])
+        #expect(mismatches.map(\.use) == [.guarded(by: ["Text"])])
     }
 
     @Test

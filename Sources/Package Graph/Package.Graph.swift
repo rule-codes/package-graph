@@ -7,24 +7,24 @@ extension Package {
         internal let manifestByName: [Package.Name: Package.Manifest]
 
         @usableFromInline
-        internal let forwardAdjacency: [Package.Name: Swift.Set<Package.Name>]
+        internal let forward: [Package.Name: Swift.Set<Package.Name>]
 
         @usableFromInline
-        internal let reverseAdjacency: [Package.Name: Swift.Set<Package.Name>]
+        internal let reverse: [Package.Name: Swift.Set<Package.Name>]
 
-        internal let sequential: Graph::Graph.Sequential<NodeIdentity, Package.Manifest>
+        internal let sequential: Graph::Graph.Sequential<Package.Manifest, Package.Manifest>
 
-        internal let nodeByName: [Package.Name: Graph::Graph.Node<NodeIdentity>]
+        internal let nodeByName: [Package.Name: Graph::Graph.Node<Package.Manifest>]
 
-        internal let nameByNode: [Graph::Graph.Node<NodeIdentity>: Package.Name]
+        internal let nameByNode: [Graph::Graph.Node<Package.Manifest>: Package.Name]
 
-        public init(_ workspace: borrowing Workspace) throws(Self.Error) {
+        public init(_ workspace: borrowing Workspace) {
             var manifestByName: [Package.Name: Package.Manifest] = [:]
-            var forwardAdjacency: [Package.Name: Swift.Set<Package.Name>] = [:]
-            var reverseAdjacency: [Package.Name: Swift.Set<Package.Name>] = [:]
-            var nodeByName: [Package.Name: Graph::Graph.Node<NodeIdentity>] = [:]
-            var nameByNode: [Graph::Graph.Node<NodeIdentity>: Package.Name] = [:]
-            var builder = Graph::Graph.Sequential<NodeIdentity, Package.Manifest>.Builder()
+            var forward: [Package.Name: Swift.Set<Package.Name>] = [:]
+            var reverse: [Package.Name: Swift.Set<Package.Name>] = [:]
+            var nodeByName: [Package.Name: Graph::Graph.Node<Package.Manifest>] = [:]
+            var nameByNode: [Graph::Graph.Node<Package.Manifest>: Package.Name] = [:]
+            var builder = Graph::Graph.Sequential<Package.Manifest, Package.Manifest>.Builder()
 
             for manifest in workspace.manifests {
                 manifestByName[manifest.name] = manifest
@@ -32,18 +32,17 @@ extension Package {
                 nodeByName[manifest.name] = node
                 nameByNode[node] = manifest.name
 
-                var deps = Swift.Set<Package.Name>()
+                var dependencies = Swift.Set<Package.Name>()
                 for dependency in manifest.dependencies {
-                    let depName = dependency.name
-                    deps.insert(depName)
-                    reverseAdjacency[depName, default: []].insert(manifest.name)
+                    dependencies.insert(dependency.name)
+                    reverse[dependency.name, default: []].insert(manifest.name)
                 }
-                forwardAdjacency[manifest.name] = deps
+                forward[manifest.name] = dependencies
             }
 
             self.manifestByName = manifestByName
-            self.forwardAdjacency = forwardAdjacency
-            self.reverseAdjacency = reverseAdjacency
+            self.forward = forward
+            self.reverse = reverse
             self.sequential = builder.build()
             self.nodeByName = nodeByName
             self.nameByNode = nameByNode
@@ -53,61 +52,17 @@ extension Package {
 
 extension Package.Graph {
 
-    public func directDependencies(of package: Package.Name) -> Swift.Set<Package.Name> {
-        forwardAdjacency[package] ?? []
+    /// The edges from each package to the packages it depends on.
+    ///
+    /// A dependency on a package outside the workspace counts here.
+    public var dependencies: Edges {
+        Edges(forward)
     }
 
-    public func transitiveDependencies(of package: Package.Name) -> Swift.Set<Package.Name> {
-        var visited: Swift.Set<Package.Name> = []
-        var frontier: Swift.Set<Package.Name> = directDependencies(of: package)
-        while let next = frontier.first {
-            frontier.remove(next)
-            guard !visited.contains(next) else { continue }
-            visited.insert(next)
-            for downstream in directDependencies(of: next) where !visited.contains(downstream) {
-                frontier.insert(downstream)
-            }
-        }
-        return visited
+    /// The edges from each package to the packages that depend on it.
+    public var dependents: Edges {
+        Edges(reverse)
     }
-}
-
-extension Package.Graph {
-
-    public func directDependents(of package: Package.Name) -> Swift.Set<Package.Name> {
-        reverseAdjacency[package] ?? []
-    }
-
-    public func transitiveDependents(of package: Package.Name, depth: Swift.Int = .max) -> [Wave] {
-        guard depth >= 1 else { return [] }
-
-        var waves: [Wave] = []
-        var visited: Swift.Set<Package.Name> = [package]
-        var current: Swift.Set<Package.Name> = directDependents(of: package)
-
-        var d = 1
-        while !current.isEmpty, d <= depth {
-
-            let waveNodes = current.subtracting(visited)
-            guard !waveNodes.isEmpty else { break }
-            waves.append(Wave(depth: d, packages: waveNodes))
-            visited.formUnion(waveNodes)
-
-            var next: Swift.Set<Package.Name> = []
-            for node in waveNodes {
-                for upstream in directDependents(of: node) where !visited.contains(upstream) {
-                    next.insert(upstream)
-                }
-            }
-            current = next
-            d += 1
-        }
-
-        return waves
-    }
-}
-
-extension Package.Graph {
 
     public func manifest(for package: Package.Name) -> Package.Manifest? {
         manifestByName[package]
@@ -120,53 +75,43 @@ extension Package.Graph {
 
 extension Package.Graph {
 
-    internal func makeAdjacencyExtract()
-        -> Graph::Graph.Adjacency.Extract<
-            Package.Manifest,
-            NodeIdentity,
-            [Graph::Graph.Node<NodeIdentity>]
-        >
-    {
+    internal var extract: Graph::Graph.Adjacency.Extract<Package.Manifest, Package.Manifest, [Graph::Graph.Node<Package.Manifest>]> {
         let nodeByName = self.nodeByName
         return .init { manifest in
             manifest.dependencies.compactMap { nodeByName[$0.name] }
         }
     }
 
+    /// Every strongly connected component of two or more packages, plus every package that depends on itself.
     public func cycles() -> [Cycle] {
-        let groups = sequential.analyze(using: makeAdjacencyExtract()).scc()
         var result: [Cycle] = []
-        for group in groups {
-            let names = group.compactMap { nameByNode[$0] }.sorted()
+        for names in components() {
             if names.count >= 2 {
                 result.append(Cycle(nodes: names))
-            } else if names.count == 1, forwardAdjacency[names[0]]?.contains(names[0]) == true {
+            } else if let name = names.first, names.count == 1, forward[name]?.contains(name) == true {
                 result.append(Cycle(nodes: names))
             }
         }
         return result.sorted { $0.nodes.lexicographicallyPrecedes($1.nodes) }
     }
 
-    public func topologicalOrder() throws(Self.Error) -> [Package.Name] {
-        let traversal = sequential.traverse.topological(using: makeAdjacencyExtract())
-        guard !traversal.hasCycles else {
-            throw .init(
-                kind: .cycleDetected,
-                detail: "graph contains dependency cycles; call cycles() to enumerate"
-            )
-        }
-
+    /// The packages of the workspace in topological order: dependencies before their dependents.
+    public func order() throws(Self.Error) -> [Package.Name] {
+        let traversal = sequential.traverse.topological(using: extract)
+        guard !traversal.hasCycles else { throw .cycle }
         let names = traversal.compactMap { nameByNode[$0.node] }
         return Swift.Array(names.reversed())
     }
 
-    public func stronglyConnectedComponents() -> [[Package.Name]] {
-        let groups = sequential.analyze(using: makeAdjacencyExtract()).scc()
+    /// The strongly connected components of the workspace, each sorted by name.
+    public func components() -> [[Package.Name]] {
+        let groups = sequential.analyze(using: extract).scc()
         return groups.map { group in
             group.compactMap { nameByNode[$0] }.sorted()
         }
     }
 
+    /// The workspace as GraphViz DOT, with its nodes and edges sorted by name.
     public func dot() -> Swift.String {
         let sortedNames = manifestByName.keys.sorted()
         var output = "digraph PackageGraph {\n"
@@ -174,7 +119,7 @@ extension Package.Graph {
             output += "  \"\(name.underlying)\";\n"
         }
         for source in sortedNames {
-            guard let targets = forwardAdjacency[source] else { continue }
+            guard let targets = forward[source] else { continue }
             for target in targets.sorted() where manifestByName[target] != nil {
                 output += "  \"\(source.underlying)\" -> \"\(target.underlying)\";\n"
             }

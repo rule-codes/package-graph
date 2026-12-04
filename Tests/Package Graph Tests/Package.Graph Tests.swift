@@ -1,11 +1,11 @@
 import File_System
 import Path
-import Testing
 import RFC_3986_Standard_Library_Integration
+import Testing
 
 @testable import Package_Graph
 
-private func temporary() throws -> Path::Path {
+private func temporary() throws(Path::Path.Error) -> Path::Path {
     try Path::Path("/tmp" as Swift.String)
 }
 
@@ -24,10 +24,10 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
     @Test
     func `Empty workspace produces empty graph`() throws {
         let workspace = try Package.Workspace(root: temporary(), manifests: [])
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
         #expect(graph.packages.isEmpty)
-        #expect(graph.directDependents(of: "anything").isEmpty)
-        #expect(graph.directDependencies(of: "anything").isEmpty)
+        #expect(graph.dependents.direct(of: "anything").isEmpty)
+        #expect(graph.dependencies.direct(of: "anything").isEmpty)
     }
 
     @Test
@@ -38,11 +38,11 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
             dependencies: []
         )
         let workspace = try Package.Workspace(root: temporary(), manifests: [manifest])
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
 
         #expect(graph.packages == ["swift-leaf"])
-        #expect(graph.directDependents(of: "swift-leaf").isEmpty)
-        #expect(graph.directDependencies(of: "swift-leaf").isEmpty)
+        #expect(graph.dependents.direct(of: "swift-leaf").isEmpty)
+        #expect(graph.dependencies.direct(of: "swift-leaf").isEmpty)
         #expect(graph.manifest(for: "swift-leaf") != nil)
     }
 
@@ -73,13 +73,13 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
         let c = Package.Manifest(name: "swift-c", toolsVersion: Version.Tools(major: 6, minor: 3))
 
         let workspace = try Package.Workspace(root: temporary(), manifests: [a, b, c])
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
 
-        #expect(graph.directDependents(of: "swift-c") == ["swift-b"])
-        #expect(graph.directDependents(of: "swift-b") == ["swift-a"])
-        #expect(graph.directDependents(of: "swift-a").isEmpty)
+        #expect(graph.dependents.direct(of: "swift-c") == ["swift-b"])
+        #expect(graph.dependents.direct(of: "swift-b") == ["swift-a"])
+        #expect(graph.dependents.direct(of: "swift-a").isEmpty)
 
-        let waves = graph.transitiveDependents(of: "swift-c", depth: .max)
+        let waves = graph.dependents.waves(of: "swift-c", depth: .max)
         #expect(waves.count == 2)
         #expect(waves[0].depth == 1)
         #expect(waves[0].packages == ["swift-b"])
@@ -114,11 +114,11 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
         let d = Package.Manifest(name: "swift-d", toolsVersion: Version.Tools(major: 6, minor: 3))
 
         let workspace = try Package.Workspace(root: temporary(), manifests: [a, b, c, d])
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
 
-        #expect(graph.directDependents(of: "swift-d") == ["swift-b", "swift-c"])
+        #expect(graph.dependents.direct(of: "swift-d") == ["swift-b", "swift-c"])
 
-        let waves = graph.transitiveDependents(of: "swift-d", depth: .max)
+        let waves = graph.dependents.waves(of: "swift-d", depth: .max)
         #expect(waves.count == 2)
         #expect(waves[0].packages == ["swift-b", "swift-c"])
         #expect(waves[1].packages == ["swift-a"])
@@ -146,28 +146,28 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
             .init(name: "d", toolsVersion: Version.Tools(major: 6, minor: 3)),
         ]
         let workspace = try Package.Workspace(root: temporary(), manifests: manifests)
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
 
-        let waves1 = graph.transitiveDependents(of: "d", depth: 1)
+        let waves1 = graph.dependents.waves(of: "d", depth: 1)
         #expect(waves1.count == 1)
         #expect(waves1[0].packages == ["c"])
 
-        let waves2 = graph.transitiveDependents(of: "d", depth: 2)
+        let waves2 = graph.dependents.waves(of: "d", depth: 2)
         #expect(waves2.count == 2)
 
-        let wavesAll = graph.transitiveDependents(of: "d", depth: .max)
+        let wavesAll = graph.dependents.waves(of: "d", depth: .max)
         #expect(wavesAll.count == 3)
     }
 
     @Test
     func `Empty graph: structural queries return empty results`() throws {
         let workspace = try Package.Workspace(root: temporary(), manifests: [])
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
 
         #expect(graph.cycles().isEmpty)
-        let topo = try graph.topologicalOrder()
+        let topo = try graph.order()
         #expect(topo.isEmpty)
-        #expect(graph.stronglyConnectedComponents().isEmpty)
+        #expect(graph.components().isEmpty)
         #expect(graph.dot() == "digraph PackageGraph {\n}\n")
     }
 
@@ -191,9 +191,9 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
         let leaf = Package.Manifest(name: "swift-leaf", toolsVersion: Version.Tools(major: 6, minor: 3))
 
         let workspace = try Package.Workspace(root: temporary(), manifests: [root, middle, leaf])
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
 
-        let order = try graph.topologicalOrder()
+        let order = try graph.order()
         #expect(order == ["swift-leaf", "swift-middle", "swift-root"])
     }
 
@@ -221,9 +221,9 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
         let d = Package.Manifest(name: "d", toolsVersion: Version.Tools(major: 6, minor: 3))
 
         let workspace = try Package.Workspace(root: temporary(), manifests: [a, b, c, d])
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
 
-        let order = try graph.topologicalOrder()
+        let order = try graph.order()
         let aIdx = order.firstIndex(of: "a")!
         let bIdx = order.firstIndex(of: "b")!
         let cIdx = order.firstIndex(of: "c")!
@@ -236,7 +236,7 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
     }
 
     @Test
-    func `Topological order: cycle throws cycleDetected`() throws {
+    func `Topological order: a cycle throws`() throws {
 
         let a = Package.Manifest(
             name: "a",
@@ -250,17 +250,17 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
         )
 
         let workspace = try Package.Workspace(root: temporary(), manifests: [a, b])
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
 
         #expect(throws: Package.Graph.Error.self) {
-            _ = try graph.topologicalOrder()
+            _ = try graph.order()
         }
 
         do throws(Package.Graph.Error) {
-            _ = try graph.topologicalOrder()
-            Issue.record("expected cycleDetected error")
+            _ = try graph.order()
+            Issue.record("expected the cycle error")
         } catch {
-            #expect(error.kind == .cycleDetected)
+            #expect(error == .cycle)
         }
     }
 
@@ -273,7 +273,7 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
             dependencies: [.init(source: .path("../leaf"), name: "leaf", products: ["Leaf"])]
         )
         let workspace = try Package.Workspace(root: temporary(), manifests: [root, leaf])
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
 
         #expect(graph.cycles().isEmpty)
     }
@@ -292,7 +292,7 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
             dependencies: [.init(source: .path("../a"), name: "a", products: ["A"])]
         )
         let workspace = try Package.Workspace(root: temporary(), manifests: [a, b])
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
 
         let cycles = graph.cycles()
         #expect(cycles.count == 1)
@@ -308,7 +308,7 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
             dependencies: [.init(source: .path("./a"), name: "a", products: ["A"])]
         )
         let workspace = try Package.Workspace(root: temporary(), manifests: [a])
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
 
         let cycles = graph.cycles()
         #expect(cycles.count == 1)
@@ -330,9 +330,9 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
         )
 
         let workspace = try Package.Workspace(root: temporary(), manifests: [root, middle, leaf])
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
 
-        let sccs = graph.stronglyConnectedComponents()
+        let sccs = graph.components()
         #expect(sccs.count == 3)
         #expect(sccs.allSatisfy { $0.count == 1 })
 
@@ -353,9 +353,9 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
             dependencies: [.init(source: .path("../a"), name: "a", products: ["A"])]
         )
         let workspace = try Package.Workspace(root: temporary(), manifests: [a, b])
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
 
-        let sccs = graph.stronglyConnectedComponents()
+        let sccs = graph.components()
         #expect(sccs.count == 1)
         #expect(sccs[0] == ["a", "b"])
     }
@@ -371,7 +371,7 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
             ]
         )
         let workspace = try Package.Workspace(root: temporary(), manifests: [root, leaf])
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
 
         let expected = """
             digraph PackageGraph {
@@ -399,7 +399,7 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
             ]
         )
         let workspace = try Package.Workspace(root: temporary(), manifests: [local])
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
 
         let expected = """
             digraph PackageGraph {

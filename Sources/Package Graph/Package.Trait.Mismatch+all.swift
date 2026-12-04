@@ -16,18 +16,18 @@ extension Package.Trait.Mismatch {
             let uses = Usage(evaluation)
             for dependency in evaluation.dependencies where !dependency.traits.isEmpty {
                 let token = dependency.identity.underlying.lowercased()
-                let kind: Kind
+                let use: Package.Trait.Use
                 let traits: [Package.Dependency.Evaluation.Trait]
                 switch uses.guards(of: token) {
                 case .none:
-                    kind = .unused
+                    use = .unused
                     traits = dependency.traits
 
                 case .some(nil):
                     continue
 
                 case .some(let guards?):
-                    kind = .guarded(by: guards)
+                    use = .guarded(by: guards)
                     traits = dependency.traits.filter { request in
                         guard let condition = request.condition?.traits else { return true }
                         return condition.contains { uses.closure(of: [$0]).isDisjoint(with: guards) }
@@ -39,7 +39,7 @@ extension Package.Trait.Mismatch {
                         package: evaluation.name,
                         dependency: dependency.identity,
                         traits: traits,
-                        kind: kind,
+                        use: use,
                         consequences: byIdentity[token].map { requested in
                             Usage(requested).enabled(by: Swift.Set(traits.map(\.name)))
                         }
@@ -106,45 +106,48 @@ extension Package.Trait.Mismatch {
             }
             self.conditions = conditions
         }
+    }
+}
 
-        /// `nil` when no product uses `token`; `.some(nil)` when one uses it unconditionally;
-        /// otherwise the traits of which one must be enabled for any use to apply.
-        func guards(of token: Swift.String) -> Swift.Set<Swift.String>?? {
-            guard let uses = self.conditions[token] else { return nil }
-            var guards: Swift.Set<Swift.String> = []
-            for use in uses {
-                guard let use else { return .some(nil) }
-                guards.formUnion(use)
-            }
-            return .some(guards)
-        }
+extension Package.Trait.Mismatch.Usage {
 
-        /// `traits` and every trait they enable, transitively.
-        func closure(of traits: Swift.Set<Swift.String>) -> Swift.Set<Swift.String> {
-            let enables = Swift.Dictionary(
-                self.evaluation.traits.map { ($0.name, $0.enabledTraits) },
-                uniquingKeysWith: { first, _ in first }
-            )
-            var closure: Swift.Set<Swift.String> = []
-            var pending = Swift.Array(traits)
-            while let trait = pending.popLast() {
-                guard closure.insert(trait).inserted else { continue }
-                pending.append(contentsOf: enables[trait] ?? [])
-            }
-            return closure
+    /// `nil` when no product uses `token`; `.some(nil)` when one uses it unconditionally;
+    /// otherwise the traits of which one must be enabled for any use to apply.
+    func guards(of token: Swift.String) -> Swift.Set<Swift.String>?? {
+        guard let uses = self.conditions[token] else { return nil }
+        var guards: Swift.Set<Swift.String> = []
+        for use in uses {
+            guard let use else { return .some(nil) }
+            guards.formUnion(use)
         }
+        return .some(guards)
+    }
 
-        /// The dependencies that `requested` requires and the package's defaults do not.
-        func enabled(
-            by requested: Swift.Set<Swift.String>
-        ) -> [Package.Dependency.Evaluation.Identity] {
-            let enabled = self.closure(of: requested)
-            let defaults = self.closure(of: ["default"])
-            return self.evaluation.dependencies.filter { dependency in
-                guard case .some(let guards?) = self.guards(of: dependency.identity.underlying.lowercased())
-                else { return false }
-                return !guards.isDisjoint(with: enabled) && guards.isDisjoint(with: defaults)
-            }.map(\.identity)
+    /// `traits` and every trait they enable, transitively.
+    func closure(of traits: Swift.Set<Swift.String>) -> Swift.Set<Swift.String> {
+        let enables = Swift.Dictionary(
+            self.evaluation.traits.map { ($0.name, $0.enabledTraits) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        var closure: Swift.Set<Swift.String> = []
+        var pending = Swift.Array(traits)
+        while let trait = pending.popLast() {
+            guard closure.insert(trait).inserted else { continue }
+            pending.append(contentsOf: enables[trait] ?? [])
         }
+        return closure
+    }
+
+    /// The dependencies that `requested` requires and the package's defaults do not.
+    func enabled(
+        by requested: Swift.Set<Swift.String>
+    ) -> [Package.Dependency.Evaluation.Identity] {
+        let enabled = self.closure(of: requested)
+        let defaults = self.closure(of: ["default"])
+        return self.evaluation.dependencies.filter { dependency in
+            guard case .some(let guards?) = guards(of: dependency.identity.underlying.lowercased())
+            else { return false }
+            return !guards.isDisjoint(with: enabled) && guards.isDisjoint(with: defaults)
+        }.map(\.identity)
     }
 }

@@ -14,7 +14,12 @@ let package = Package(
     products: [
         .library(name: "Package Graph", targets: ["Package Graph"]),
         .library(name: "Package Graph Rewrite", targets: ["Package Graph Rewrite"]),
-        .executable(name: "package-graph", targets: ["Package Graph CLI"]),
+    ],
+    traits: [
+        .trait(
+            name: "SwiftSyntax",
+            description: "Builds Package Graph Rewrite, which rewrites manifests with swift-syntax."
+        )
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
@@ -27,17 +32,11 @@ let package = Package(
             url: "https://github.com/rule-codes/package-manager",
             branch: "main"
         ),
+        .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/environment", branch: "main"),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
         .package(url: "https://github.com/rule-codes/path", branch: "main"),
-        .package(url: "https://github.com/rule-codes/command", branch: "main"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
-        .package(url: "https://github.com/rule-codes/ascii", branch: "main", traits: ["Coder", "Parser", "Serializer"]),
-        .package(url: "https://github.com/rule-codes/coder", branch: "main", traits: ["Carrier", "Map"]),
-        .package(url: "https://github.com/rule-codes/ratio", branch: "main", traits: ["Ordinal", "Difference"]),
-        .package(url: "https://github.com/rule-codes/span", branch: "main", traits: ["Iterator"]),
-        .package(url: "https://github.com/rule-codes/finite", branch: "main", traits: ["Tagged"]),
-        .package(url: "https://github.com/rule-codes/memory", branch: "main", traits: ["Lock", "Map", "Shared", "Cursor"]),
     ],
     targets: [
         .target(
@@ -46,6 +45,7 @@ let package = Package(
                 .product(name: "Graph", package: "graph"),
                 .product(name: "Package Manager Model", package: "package-manager"),
                 .product(name: "Package Manager", package: "package-manager"),
+                .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "File System", package: "file-system"),
                 .product(name: "Path", package: "path"),
             ],
@@ -60,16 +60,6 @@ let package = Package(
                 .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
             ],
             path: "Sources/Package Graph Rewrite"
-        ),
-        .executableTarget(
-            name: "Package Graph CLI",
-            dependencies: [
-                .target(name: "Package Graph"),
-                .target(name: "Package Graph Rewrite"),
-                .product(name: "Command", package: "command"),
-                .product(name: "File System", package: "file-system"),
-            ],
-            path: "Sources/Package Graph CLI"
         ),
         .testTarget(
             name: "Package Graph Tests",
@@ -93,17 +83,15 @@ let package = Package(
 )
 
 for target in package.targets where ![.system, .binary, .plugin, .macro].contains(target.type) {
-    let ecosystem: [SwiftSetting] = [
-        .strictMemorySafety(),
-        .enableUpcomingFeature("ExistentialAny"),
-        .enableUpcomingFeature("InternalImportsByDefault"),
-        .enableUpcomingFeature("MemberImportVisibility"),
-        .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
-        .enableExperimentalFeature("Lifetimes"),
-        .enableUpcomingFeature("InferIsolatedConformances"),
-    ]
-
-    let package: [SwiftSetting] = []
-
-    target.swiftSettings = (target.swiftSettings ?? []) + ecosystem + package
+    target.swiftSettings =
+        (target.swiftSettings ?? []) + [
+            .strictMemorySafety(),
+            .enableUpcomingFeature("ExistentialAny"),
+            .enableUpcomingFeature("InternalImportsByDefault"),
+            .enableUpcomingFeature("MemberImportVisibility"),
+            .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+            .enableUpcomingFeature("InferIsolatedConformances"),
+            .enableExperimentalFeature("Lifetimes"),
+            .treatAllWarnings(as: .error),
+        ]
 }

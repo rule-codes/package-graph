@@ -66,8 +66,8 @@ extension `Package.Workspace.Discover Tests`.`Package.Workspace.discover`.Integr
         #expect(byName["swift-b"]?.dependencies.count == 1)
         #expect(byName["swift-c"]?.dependencies.isEmpty == true)
 
-        let graph = try Package.Graph(workspace)
-        let order = try graph.topologicalOrder()
+        let graph = Package.Graph(workspace)
+        let order = try graph.order()
         let cIndex = order.firstIndex(of: "swift-c") ?? .max
         let bIndex = order.firstIndex(of: "swift-b") ?? .max
         let aIndex = order.firstIndex(of: "swift-a") ?? .max
@@ -107,12 +107,12 @@ extension `Package.Workspace.Discover Tests`.`Package.Workspace.discover`.Integr
         let workspace = try await Package.Workspace.discover(at: root)
         #expect(workspace.manifests.count == 4)
 
-        let graph = try Package.Graph(workspace)
+        let graph = Package.Graph(workspace)
         #expect(graph.cycles().isEmpty)
     }
 
     @Test
-    func `nonexistent root throws .rootDoesNotExist`() async throws {
+    func `a nonexistent root throws missing`() async throws {
         let root = Path::Path(
             "/tmp/this-path-does-not-exist-\(Swift.Int.random(in: 0...Swift.Int.max))"
         )
@@ -120,12 +120,12 @@ extension `Package.Workspace.Discover Tests`.`Package.Workspace.discover`.Integr
             _ = try await Package.Workspace.discover(at: root)
             Issue.record("expected throw")
         } catch {
-            #expect(error.kind == .rootDoesNotExist)
+            #expect(error == .missing(root.string))
         }
     }
 
     @Test
-    func `empty workspace throws .noPackagesFound`() async throws {
+    func `an empty workspace throws empty`() async throws {
         let root = try makeTempDirectory()
         defer { deleteTempDirectory(root) }
 
@@ -133,72 +133,81 @@ extension `Package.Workspace.Discover Tests`.`Package.Workspace.discover`.Integr
             _ = try await Package.Workspace.discover(at: root)
             Issue.record("expected throw")
         } catch {
-            #expect(error.kind == .noPackagesFound)
+            guard case .empty = error else {
+                Issue.record("expected empty, got \(error)")
+                return
+            }
         }
     }
 }
 
-private func makeTempDirectory() throws -> Path::Path {
-    let suffix = Swift.String(Swift.Int.random(in: 0...Swift.Int.max), radix: 36)
-    let environment = Environment.Snapshot.current()
-    let base = try Path::Path(environment["TMPDIR"] ?? environment["TEMP"] ?? "/tmp")
-    let path = base / Path::Path.Component(stringLiteral: "package-graph-tests-\(suffix)")
-    let dir = File.Directory(path)
-    try dir.create.recursive()
-    return path
-}
+extension `Package.Workspace.Discover Tests`.`Package.Workspace.discover`.Integration {
 
-private func deleteTempDirectory(_ path: Path::Path) {
-    let dir = File.Directory(path)
-    try? dir.delete.recursive()
-}
+    private func makeTempDirectory() throws -> Path::Path {
+        let suffix = Swift.String(Swift.Int.random(in: 0...Swift.Int.max), radix: 36)
+        let environment = Environment.Snapshot.current()
+        let base = try Path::Path(environment["TMPDIR"] ?? environment["TEMP"] ?? "/tmp")
+        let path = base / Path::Path.Component(stringLiteral: "package-graph-tests-\(suffix)")
+        let dir = File.Directory(path)
+        try dir.create.recursive()
+        return path
+    }
 
-private func writePackage(
-    atDirectory directory: Path::Path,
-    name: Swift.String,
-    dependencies: [(localName: Swift.String, relativePath: Swift.String)]
-) throws {
-    let dir = File.Directory(directory)
-    try dir.create.recursive()
+    private func deleteTempDirectory(_ path: Path::Path) {
+        do {
+            try File.Directory(path).delete.recursive()
+        } catch {
+            // A directory left behind in the temporary folder is harmless.
+        }
+    }
 
-    let sourcesDir = directory / "Sources" / Path::Path.Component(stringLiteral: name)
-    let sourcesDirHandle = File.Directory(sourcesDir)
-    try sourcesDirHandle.create.recursive()
+    private func writePackage(
+        atDirectory directory: Path::Path,
+        name: Swift.String,
+        dependencies: [(localName: Swift.String, relativePath: Swift.String)]
+    ) throws {
+        let dir = File.Directory(directory)
+        try dir.create.recursive()
 
-    let placeholderFile = File(sourcesDir / "Placeholder.swift")
-    try placeholderFile.write.atomic("// auto-generated test fixture\n")
+        let sourcesDir = directory / "Sources" / Path::Path.Component(stringLiteral: name)
+        let sourcesDirHandle = File.Directory(sourcesDir)
+        try sourcesDirHandle.create.recursive()
 
-    let depEntries = dependencies.map { dep in
-        ".package(path: \"\(dep.relativePath)\")"
-    }.joined(separator: ",\n        ")
+        let placeholderFile = File(sourcesDir / "Placeholder.swift")
+        try placeholderFile.write.atomic("// auto-generated test fixture\n")
 
-    let depTargets = dependencies.map { dep in
-        ".product(name: \"\(dep.localName)\", package: \"\(dep.localName)\")"
-    }.joined(separator: ",\n                ")
+        let depEntries = dependencies.map { dep in
+            ".package(path: \"\(dep.relativePath)\")"
+        }.joined(separator: ",\n        ")
 
-    let depsBlock =
-        depEntries.isEmpty
-        ? ""
-        : "    dependencies: [\n        \(depEntries)\n    ],\n"
-    let depTargetsBlock =
-        depTargets.isEmpty
-        ? ""
-        : "            dependencies: [\n                \(depTargets)\n            ],\n"
+        let depTargets = dependencies.map { dep in
+            ".product(name: \"\(dep.localName)\", package: \"\(dep.localName)\")"
+        }.joined(separator: ",\n                ")
 
-    let manifest = """
-        // swift-tools-version: 6.4
-        import PackageDescription
+        let depsBlock =
+            depEntries.isEmpty
+            ? ""
+            : "    dependencies: [\n        \(depEntries)\n    ],\n"
+        let depTargetsBlock =
+            depTargets.isEmpty
+            ? ""
+            : "            dependencies: [\n                \(depTargets)\n            ],\n"
 
-        let package = Package(
-            name: "\(name)",
-        \(depsBlock)    targets: [
-                .target(
-                    name: "\(name)",
-        \(depTargetsBlock)            path: "Sources/\(name)"
-                )
-            ]
-        )
-        """
-    let manifestFile = File(directory / "Package.swift")
-    try manifestFile.write.atomic(manifest)
+        let manifest = """
+            // swift-tools-version: 6.4
+            import PackageDescription
+
+            let package = Package(
+                name: "\(name)",
+            \(depsBlock)    targets: [
+                    .target(
+                        name: "\(name)",
+            \(depTargetsBlock)            path: "Sources/\(name)"
+                    )
+                ]
+            )
+            """
+        let manifestFile = File(directory / "Package.swift")
+        try manifestFile.write.atomic(manifest)
+    }
 }

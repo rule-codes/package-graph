@@ -73,7 +73,7 @@ extension Package.Manifest.Rewrite {
         var conditions: [Swift.String: [Swift.String: Swift.Set<Swift.String>]] = [:]
         for mismatch in mismatches where mismatch.package == evaluation.name {
             let identity = mismatch.dependency.underlying.lowercased()
-            switch mismatch.kind {
+            switch mismatch.use {
             case .unused where referenced.contains(identity):
                 retained.insert(identity)
 
@@ -93,5 +93,37 @@ extension Package.Manifest.Rewrite {
             conditions: conditions,
             retained: retained
         )
+    }
+}
+
+extension Package.Manifest.Rewrite {
+
+    /// The organizations in `json`, the one-line array of names that `institute organizations`
+    /// prints, for example `["swift-atoms","swift-molecules"]`; `nil` when `json` is not such an
+    /// array or names no organization.
+    ///
+    /// The organizations come from the Institute's roster rather than from this package, which
+    /// sits in the compositions layer and must not depend on the Institute's control tooling.
+    public static func organizations(parsing json: Swift.String) -> Swift.Set<Swift.String>? {
+        let text = trimmed(json)
+        guard text.first == "[", text.last == "]" else { return nil }
+        let body = trimmed(text.dropFirst().dropLast())
+        guard !body.isEmpty else { return nil }
+        var organizations: Swift.Set<Swift.String> = []
+        for element in body.split(separator: ",", omittingEmptySubsequences: false) {
+            let quoted = trimmed(element)
+            guard quoted.count >= 2, quoted.first == "\"", quoted.last == "\"" else { return nil }
+            let name = quoted.dropFirst().dropLast()
+            guard !name.isEmpty,
+                name.allSatisfy({ ($0.isLetter && $0.isLowercase) || $0.isNumber || $0 == "-" })
+            else { return nil }
+            organizations.insert(Swift.String(name))
+        }
+        return organizations
+    }
+
+    /// `text` without the whitespace at its start and end.
+    private static func trimmed(_ text: some Swift.StringProtocol) -> Swift.String {
+        Swift.String(text.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
     }
 }

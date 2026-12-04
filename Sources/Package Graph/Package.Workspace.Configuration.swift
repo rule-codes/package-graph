@@ -2,20 +2,23 @@ extension Package.Workspace {
 
     public struct Configuration: Swift.Sendable, Swift.Hashable {
 
-        public var maxDepth: Swift.Int
+        /// How many folder levels below the root to search for packages, with the root at level zero.
+        public var depth: Cardinal
 
-        public var maxConcurrentLoads: Swift.Int
+        /// How many manifests load at a time. Zero loads one at a time.
+        public var concurrency: Cardinal
 
-        public var swiftExecutable: Path::Path?
+        /// The `swift` executable that evaluates manifests; `nil` finds it on `PATH`.
+        public var executable: Path::Path?
 
         public init(
-            maxDepth: Swift.Int = 2,
-            maxConcurrentLoads: Swift.Int = 8,
-            swiftExecutable: Path::Path? = nil
+            depth: Cardinal = 2,
+            concurrency: Cardinal = 8,
+            executable: Path::Path? = nil
         ) {
-            self.maxDepth = maxDepth
-            self.maxConcurrentLoads = maxConcurrentLoads
-            self.swiftExecutable = swiftExecutable
+            self.depth = depth
+            self.concurrency = concurrency
+            self.executable = executable
         }
     }
 }

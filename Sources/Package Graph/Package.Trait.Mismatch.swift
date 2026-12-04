@@ -18,7 +18,8 @@ extension Package.Trait {
         /// The requests that can apply while no use of the dependency does.
         public let traits: [Package.Dependency.Evaluation.Trait]
 
-        public let kind: Kind
+        /// How the package uses the dependency.
+        public let use: Package.Trait.Use
 
         /// The dependencies of `dependency` that only the requested traits require, and that
         /// resolution would therefore miss; `nil` when `dependency`'s manifest is not in the
@@ -29,13 +30,13 @@ extension Package.Trait {
             package: Package.Name,
             dependency: Package.Dependency.Evaluation.Identity,
             traits: [Package.Dependency.Evaluation.Trait],
-            kind: Kind,
+            use: Package.Trait.Use,
             consequences: [Package.Dependency.Evaluation.Identity]?
         ) {
             self.package = package
             self.dependency = dependency
             self.traits = traits
-            self.kind = kind
+            self.use = use
             self.consequences = consequences
         }
     }

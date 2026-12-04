@@ -1,12 +1,9 @@
 extension Package.Graph {
 
-    public struct Error: Swift.Error, Swift.Sendable, Swift.Hashable {
-        public let kind: Kind
-        public let detail: Swift.String
+    /// A query the graph cannot answer.
+    public enum Error: Swift.Error, Swift.Sendable, Swift.Hashable {
 
-        public init(kind: Kind, detail: Swift.String = "") {
-            self.kind = kind
-            self.detail = detail
-        }
+        /// The graph has a dependency cycle, so it has no topological order. `cycles()` lists them.
+        case cycle
     }
 }

@@ -23,30 +23,19 @@ extension Package.Workspace {
         configuration: Configuration = .init()
     ) async throws(Self.Error) -> Self {
         guard directoryExists(at: root) else {
-            throw .init(kind: .rootDoesNotExist, detail: root.string)
+            throw .missing(root.string)
         }
 
-        let packageDirectories = findPackageDirectories(
-            under: root,
-            maxDepth: configuration.maxDepth
-        )
+        let packageDirectories = directories(under: root, depth: configuration.depth)
 
         guard !packageDirectories.isEmpty else {
-            throw .init(
-                kind: .noPackagesFound,
-                detail:
-                    "no Package.swift found within depth \(configuration.maxDepth) of \(root.string)"
-            )
+            throw .empty("no Package.swift found within depth \(configuration.depth) of \(root.string)")
         }
 
-        let swiftExecutable = configuration.swiftExecutable?.string ?? Package.Manager.launcher
-        let concurrencyBound = Swift.max(1, configuration.maxConcurrentLoads)
-
-        let manifests = try await loadManifests(
-            packageDirectories: packageDirectories,
-            swiftExecutable: swiftExecutable,
-            concurrencyBound: concurrencyBound,
-            load: { manager, directory throws(Package.Manager.Error) in
+        let manifests = try await load(
+            packageDirectories,
+            configuration: configuration,
+            with: { manager, directory throws(Package.Manager.Error) in
                 try manager.manifest(at: directory)
             }
         )
@@ -67,24 +56,16 @@ extension Package.Workspace {
         failures: [Path::Path]
     ) {
         guard directoryExists(at: root) else {
-            throw .init(kind: .rootDoesNotExist, detail: root.string)
+            throw .missing(root.string)
         }
-        let packageDirectories = findPackageDirectories(
-            under: root,
-            maxDepth: configuration.maxDepth
-        )
+        let packageDirectories = directories(under: root, depth: configuration.depth)
         guard !packageDirectories.isEmpty else {
-            throw .init(
-                kind: .noPackagesFound,
-                detail:
-                    "no Package.swift found within depth \(configuration.maxDepth) of \(root.string)"
-            )
+            throw .empty("no Package.swift found within depth \(configuration.depth) of \(root.string)")
         }
-        let results = try await loadManifests(
-            packageDirectories: packageDirectories,
-            swiftExecutable: configuration.swiftExecutable?.string ?? Package.Manager.launcher,
-            concurrencyBound: Swift.max(1, configuration.maxConcurrentLoads),
-            load: { manager, directory throws(Package.Manager.Error) in
+        let results = try await load(
+            packageDirectories,
+            configuration: configuration,
+            with: { manager, directory throws(Package.Manager.Error) in
                 Swift.Result { () throws(Package.Manager.Error) in try manager.evaluation(at: directory) }
             }
         )
@@ -115,12 +96,9 @@ extension Package.Workspace {
         File.System.Stat.isFile(at: directory / "Package.swift")
     }
 
-    private static func findPackageDirectories(
-        under root: Path::Path,
-        maxDepth: Swift.Int
-    ) -> [Path::Path] {
+    private static func directories(under root: Path::Path, depth limit: Cardinal) -> [Path::Path] {
         var found: [Path::Path] = []
-        var queue: [(path: Path::Path, depth: Swift.Int)] = [(root, 0)]
+        var queue: [(path: Path::Path, depth: Cardinal)] = [(root, .zero)]
 
         while !queue.isEmpty {
             let (current, depth) = queue.removeFirst()
@@ -130,7 +108,7 @@ extension Package.Workspace {
                 continue
             }
 
-            guard depth < maxDepth else { continue }
+            guard depth < limit else { continue }
 
             let entries: [File.Directory.Entry]
             do throws(File.Directory.Contents.Error) {
@@ -150,7 +128,7 @@ extension Package.Workspace {
                 } catch {
                     continue
                 }
-                queue.append((current / component, depth + 1))
+                queue.append((current / component, depth + .one))
             }
         }
         return found
@@ -159,119 +137,85 @@ extension Package.Workspace {
 
 extension Package.Workspace {
 
-    private static func loadManifest<Loaded>(
-        packageDirectory: Path::Path,
-        swiftExecutable: Swift.String,
-        load: (Package.Manager, File.Directory) throws(Package.Manager.Error) -> Loaded
+    private static func load<Loaded>(
+        _ directory: Path::Path,
+        executable: Swift.String,
+        with body: (Package.Manager, File.Directory) throws(Package.Manager.Error) -> Loaded
     ) throws(Self.Error) -> Loaded {
         do throws(Package.Manager.Error) {
-            return try load(Package.Manager(executable: swiftExecutable), File.Directory(packageDirectory))
+            return try body(Package.Manager(executable: executable), File.Directory(directory))
         } catch {
-            switch error {
-            case .execution:
-                throw .init(kind: .subprocessError, detail: packageDirectory.string)
-
-            case .command(let termination, let stderr):
-                let message = Swift.String(decoding: stderr, as: UTF8.self)
-                throw .init(
-                    kind: .manifestLoadFailed,
-                    detail: "'\(packageDirectory.string)' \(termination): \(message)"
-                )
-
-            case .output:
-                throw .init(kind: .manifestLoadFailed, detail: packageDirectory.string)
-
-            case .manifest:
-                throw .init(kind: .invalidManifestJSON, detail: packageDirectory.string)
-
-            case .build:
-
-                throw .init(
-                    kind: .manifestLoadFailed,
-                    detail: "'\(packageDirectory.string)' unexpected build error"
-                )
-
-            case .state:
-
-                throw .init(
-                    kind: .manifestLoadFailed,
-                    detail: "'\(packageDirectory.string)' unexpected resolved-state error"
-                )
-
-            case .locked:
-
-                throw .init(
-                    kind: .manifestLoadFailed,
-                    detail: "'\(packageDirectory.string)' unexpected workspace-lock error"
-                )
-
-            case .timedOut:
-
-                throw .init(
-                    kind: .manifestLoadFailed,
-                    detail: "'\(packageDirectory.string)' unexpected deadline error"
-                )
-
-            case .manifestUnavailable(let directory):
-
-                throw .init(
-                    kind: .manifestLoadFailed,
-                    detail: "'\(directory)' manifest unavailable"
-                )
-
-            case .manifestChanged(let directory):
-
-                throw .init(
-                    kind: .manifestLoadFailed,
-                    detail: "'\(directory)' manifest changed during evaluation"
-                )
-
-            case .toolchain:
-
-                throw .init(
-                    kind: .subprocessError,
-                    detail: "'\(packageDirectory.string)' toolchain unavailable"
-                )
-            }
+            throw Self.error(error, at: directory)
         }
     }
 
-    private static func loadManifests<Loaded: Swift.Sendable>(
-        packageDirectories: [Path::Path],
-        swiftExecutable: Swift.String,
-        concurrencyBound: Swift.Int,
-        load: @escaping @Sendable (Package.Manager, File.Directory) throws(Package.Manager.Error) -> Loaded
+    private static func error(_ error: Package.Manager.Error, at directory: Path::Path) -> Self.Error {
+        switch error {
+        case .execution:
+            .subprocess(directory.string)
+
+        case .command(let termination, let stderr):
+            .manifest("'\(directory.string)' \(termination): \(Swift.String(decoding: stderr, as: UTF8.self))")
+
+        case .output:
+            .manifest(directory.string)
+
+        case .manifest:
+            .decoding(directory.string)
+
+        case .build:
+            .manifest("'\(directory.string)' unexpected build error")
+
+        case .state:
+            .manifest("'\(directory.string)' unexpected resolved-state error")
+
+        case .locked:
+            .manifest("'\(directory.string)' unexpected workspace-lock error")
+
+        case .timedOut:
+            .manifest("'\(directory.string)' unexpected deadline error")
+
+        case .manifestUnavailable(let directory):
+            .manifest("'\(directory)' manifest unavailable")
+
+        case .manifestChanged(let directory):
+            .manifest("'\(directory)' manifest changed during evaluation")
+
+        case .toolchain:
+            .subprocess("'\(directory.string)' toolchain unavailable")
+        }
+    }
+
+    /// `body` applied to every directory, at most `configuration.concurrency` at a time and at least one, in the
+    /// order of `directories`.
+    private static func load<Loaded: Swift.Sendable>(
+        _ directories: [Path::Path],
+        configuration: Configuration,
+        with body: @escaping @Sendable (Package.Manager, File.Directory) throws(Package.Manager.Error) -> Loaded
     ) async throws(Self.Error) -> [Loaded] {
+        let executable = configuration.executable?.string ?? Package.Manager.launcher
+        let bound = Swift.max(1, Swift.Int(clamping: configuration.concurrency))
         var results: [Loaded] = []
-        var index = 0
-        while index < packageDirectories.count {
-            let upperIndex = Swift.min(index + concurrencyBound, packageDirectories.count)
-            let chunk = Swift.Array(packageDirectories[index..<upperIndex])
-            let chunkResults = try await loadChunk(chunk, swiftExecutable: swiftExecutable, load: load)
-            results.append(contentsOf: chunkResults)
-            index = upperIndex
+        var index = directories.startIndex
+        while index < directories.endIndex {
+            let upper = Swift.min(index + bound, directories.endIndex)
+            let chunk = Swift.Array(directories[index..<upper])
+            results.append(contentsOf: try await load(chunk, executable: executable, with: body))
+            index = upper
         }
         return results
     }
 
-    private static func loadChunk<Loaded: Swift.Sendable>(
+    private static func load<Loaded: Swift.Sendable>(
         _ chunk: [Path::Path],
-        swiftExecutable: Swift.String,
-        load: @escaping @Sendable (Package.Manager, File.Directory) throws(Package.Manager.Error) -> Loaded
+        executable: Swift.String,
+        with body: @escaping @Sendable (Package.Manager, File.Directory) throws(Package.Manager.Error) -> Loaded
     ) async throws(Self.Error) -> [Loaded] {
-        let exec = swiftExecutable
         do {
-            return try await withThrowingTaskGroup(
-                of: (Swift.Int, Loaded).self
-            ) { group in
+            return try await withThrowingTaskGroup(of: (Swift.Int, Loaded).self) { group in
                 for (offset, directory) in chunk.enumerated() {
                     group.addTask {
-                        let manifest = try loadManifest(
-                            packageDirectory: directory,
-                            swiftExecutable: exec,
-                            load: load
-                        )
-                        return (offset, manifest)
+                        (offset, try load(directory, executable: executable, with: body))
                     }
                 }
                 var indexed: [(Swift.Int, Loaded)] = []
@@ -284,15 +228,9 @@ extension Package.Workspace {
         } catch let error as Self.Error {
             throw error
         } catch is CancellationError {
-            throw .init(
-                kind: .subprocessError,
-                detail: "concurrent manifest load cancelled"
-            )
+            throw .subprocess("concurrent manifest load cancelled")
         } catch {
-            throw .init(
-                kind: .subprocessError,
-                detail: "unexpected error during concurrent manifest load: \(error)"
-            )
+            throw .subprocess("unexpected error during concurrent manifest load: \(error)")
         }
     }
 }

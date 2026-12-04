@@ -1,6 +1,7 @@
-extension Package.Trait.Mismatch {
+extension Package.Trait {
 
-    public enum Kind: Swift.Sendable, Swift.Hashable {
+    /// How a package uses a dependency that it requests traits of.
+    public enum Use: Swift.Sendable, Swift.Hashable {
 
         /// No target that a product of the package builds uses a product of the dependency.
         case unused
