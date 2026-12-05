@@ -1,6 +1,6 @@
 import File_System
 import Path
-import RFC_3986_Standard_Library_Integration
+import IETF_RFC_3986
 import Testing
 
 @testable import Package_Graph
@@ -392,7 +392,7 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
             toolsVersion: Version.Tools(major: 6, minor: 3),
             dependencies: [
                 .init(
-                    source: .url("https://example.invalid/external", from: Version.Semantic(major: 1, minor: 0, patch: 0)),
+                    source: .url(try IETF.RFC.`3986`.URI("https://example.invalid/external"), from: Version.Semantic(major: 1, minor: 0, patch: 0)),
                     name: "external",
                     products: ["External"]
                 )

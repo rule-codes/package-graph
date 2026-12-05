@@ -17,9 +17,9 @@ extension `Package.Trait.Mismatch Tests`.`Package.Trait.Mismatch` {
         _ name: Swift.String,
         traits: [Package.Manifest.Trait] = [],
         dependencies: [(Swift.String, [Package.Dependency.Evaluation.Trait])] = [],
-        uses: [Package::Target.Dependency] = [],
-        conditions: [Package::Target.Dependency: Package.Manifest.Condition] = [:],
-        testUses: [Package::Target.Dependency] = []
+        uses: [Package.Manifest.Target.Dependency] = [],
+        conditions: [Package.Manifest.Target.Dependency: Package.Manifest.Condition] = [:],
+        testUses: [Package.Manifest.Target.Dependency] = []
     ) -> Package.Manifest.Evaluation {
         Package.Manifest.Evaluation(
             name: Package.Name(_unchecked: name),
@@ -41,7 +41,7 @@ extension `Package.Trait.Mismatch Tests`.`Package.Trait.Mismatch` {
         )
     }
 
-    private func use(_ package: Swift.String) -> Package::Target.Dependency {
+    private func use(_ package: Swift.String) -> Package.Manifest.Target.Dependency {
         .product(name: "Library", package: Package.Name(_unchecked: package))
     }
 

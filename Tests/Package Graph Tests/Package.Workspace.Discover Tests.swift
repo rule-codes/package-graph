@@ -147,7 +147,7 @@ extension `Package.Workspace.Discover Tests`.`Package.Workspace.discover`.Integr
         let suffix = Swift.String(Swift.Int.random(in: 0...Swift.Int.max), radix: 36)
         let environment = Environment.Snapshot.current()
         let base = try Path::Path(environment["TMPDIR"] ?? environment["TEMP"] ?? "/tmp")
-        let path = base / Path::Path.Component(stringLiteral: "package-graph-tests-\(suffix)")
+        let path = base / Path::Path.Component(unchecked: "package-graph-tests-\(suffix)")
         let dir = File.Directory(path)
         try dir.create.recursive()
         return path
@@ -169,7 +169,7 @@ extension `Package.Workspace.Discover Tests`.`Package.Workspace.discover`.Integr
         let dir = File.Directory(directory)
         try dir.create.recursive()
 
-        let sourcesDir = directory / "Sources" / Path::Path.Component(stringLiteral: name)
+        let sourcesDir = directory / "Sources" / Path::Path.Component(unchecked: name)
         let sourcesDirHandle = File.Directory(sourcesDir)
         try sourcesDirHandle.create.recursive()
 

@@ -67,7 +67,7 @@ let package = Package(
                 .target(name: "Package Graph"),
                 .product(name: "Environment", package: "environment"),
                 .product(name: "File System", package: "file-system"),
-                .product(name: "RFC 3986 Standard Library Integration", package: "ietf-rfc-3986"),
+                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
             ]
         ),
         .testTarget(

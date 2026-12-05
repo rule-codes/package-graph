@@ -124,7 +124,7 @@ extension Package.Workspace {
 
                 let component: File.Path.Component
                 do throws(Path::Path.Component.Error) {
-                    component = try entry.name.asPathComponent()
+                    component = try entry.name.component()
                 } catch {
                     continue
                 }
