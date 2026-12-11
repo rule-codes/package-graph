@@ -3,22 +3,16 @@
 
     extension Package.Manifest {
 
-        /// A manifest after `Package.Manifest.Rewrite.apply(to:)`, and what was done to it.
         public struct Revision: Swift.Sendable, Swift.Hashable {
 
             public let source: Swift.String
 
-            /// The number of `branch: "main"` requirements replaced by the version.
             public let versioned: Cardinal
 
-            /// The identities of the dependencies removed.
             public let removed: [Swift.String]
 
-            /// The trait requests conditioned, as `dependency.trait`.
             public let conditioned: [Swift.String]
 
-            /// Dependencies on the versioned organizations that are still branch- or revision-based,
-            /// for example because their requirement is built outside a `.package(...)` call.
             public let unreached: [Swift.String]
 
             public init(

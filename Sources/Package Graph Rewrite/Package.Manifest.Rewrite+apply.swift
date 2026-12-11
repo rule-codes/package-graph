@@ -6,7 +6,6 @@
 
     extension Package.Manifest.Rewrite {
 
-        /// `source` with the plan applied, and what was done to it.
         public func apply(to source: Swift.String) -> Package.Manifest.Revision {
             let rewriter = Rewriter(self)
             let rewritten = rewriter.rewrite(Parser.parse(source: source))
@@ -24,14 +23,11 @@
 
     extension Package.Manifest.Rewrite {
 
-        /// A `.package(...)` call in a manifest, read from its `url:` or `path:` argument.
         fileprivate struct Declaration {
             let call: FunctionCallExprSyntax
 
-            /// The lowercased last path component, without `.git`: SwiftPM's identity of the package.
             let identity: Swift.String
 
-            /// The GitHub organization of a `url:` dependency; `nil` for any other location.
             let organization: Swift.String?
 
             init?(_ expression: ExprSyntax) {
@@ -132,7 +128,6 @@
                 return ExprSyntax(call)
             }
 
-            /// The trait a request names: `"T"` or `.trait(name: "T", ...)`.
             static func name(of expression: ExprSyntax) -> Swift.String? {
                 if let literal = expression.as(StringLiteralExprSyntax.self) {
                     return literal.representedLiteralValue
@@ -145,7 +140,6 @@
             }
         }
 
-        /// Finds dependencies on `organizations` that are still branch- or revision-based.
         fileprivate final class Census: SyntaxVisitor {
             let organizations: Swift.Set<Swift.String>
             var unreached: [Swift.String] = []

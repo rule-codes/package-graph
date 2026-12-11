@@ -43,11 +43,6 @@ extension Package.Workspace {
         return Package.Workspace(root: root, manifests: manifests)
     }
 
-    /// The trait-aware evaluation of every package under `root`, found as `discover` finds them,
-    /// each with its package directory, and the directories whose manifest could not be evaluated.
-    ///
-    /// Unlike `discover`, one manifest that fails to evaluate does not fail the rest: an audit
-    /// reports it instead, so that a clean result cannot hide packages it never read.
     public static func evaluations(
         at root: Path::Path,
         configuration: Configuration = .init()
@@ -186,8 +181,6 @@ extension Package.Workspace {
         }
     }
 
-    /// `body` applied to every directory, at most `configuration.concurrency` at a time and at least one, in the
-    /// order of `directories`.
     private static func load<Loaded: Swift.Sendable>(
         _ directories: [Path::Path],
         configuration: Configuration,

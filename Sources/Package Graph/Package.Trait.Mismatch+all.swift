@@ -1,11 +1,5 @@
 extension Package.Trait.Mismatch {
 
-    /// Every mismatch in `evaluations`, in manifest and then dependency order.
-    ///
-    /// A request is a mismatch when some configuration of the requesting package's traits enables
-    /// the request while it enables no use of the dependency. The verdict depends on the requesting
-    /// manifest alone. The consequences are read from the dependency's manifest when the workspace
-    /// has it.
     public static func all(in evaluations: [Package.Manifest.Evaluation]) -> [Self] {
         var byIdentity: [Swift.String: Package.Manifest.Evaluation] = [:]
         for evaluation in evaluations {
@@ -53,14 +47,10 @@ extension Package.Trait.Mismatch {
 
 extension Package.Trait.Mismatch {
 
-    /// How one manifest uses its dependencies: from the targets its products build, and under which
-    /// of its traits.
     fileprivate struct Usage {
 
         let evaluation: Package.Manifest.Evaluation
 
-        /// For each dependency identity, the trait conditions of its uses; a `nil` element is an
-        /// unconditional use.
         let conditions: [Swift.String: [Swift.Set<Swift.String>?]]
 
         init(_ evaluation: Package.Manifest.Evaluation) {
@@ -111,8 +101,6 @@ extension Package.Trait.Mismatch {
 
 extension Package.Trait.Mismatch.Usage {
 
-    /// `nil` when no product uses `token`; `.some(nil)` when one uses it unconditionally;
-    /// otherwise the traits of which one must be enabled for any use to apply.
     func guards(of token: Swift.String) -> Swift.Set<Swift.String>?? {
         guard let uses = self.conditions[token] else { return nil }
         var guards: Swift.Set<Swift.String> = []
@@ -123,7 +111,6 @@ extension Package.Trait.Mismatch.Usage {
         return .some(guards)
     }
 
-    /// `traits` and every trait they enable, transitively.
     func closure(of traits: Swift.Set<Swift.String>) -> Swift.Set<Swift.String> {
         let enables = Swift.Dictionary(
             self.evaluation.traits.map { ($0.name, $0.enabledTraits) },
@@ -138,7 +125,6 @@ extension Package.Trait.Mismatch.Usage {
         return closure
     }
 
-    /// The dependencies that `requested` requires and the package's defaults do not.
     func enabled(
         by requested: Swift.Set<Swift.String>
     ) -> [Package.Dependency.Evaluation.Identity] {

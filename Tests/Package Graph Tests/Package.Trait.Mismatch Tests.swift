@@ -11,8 +11,6 @@ extension `Package.Trait.Mismatch Tests` {
 
 extension `Package.Trait.Mismatch Tests`.`Package.Trait.Mismatch` {
 
-    /// A package with one library product `Library` built from target `Library`, plus a test
-    /// target, that depends on `dependencies`.
     private func package(
         _ name: Swift.String,
         traits: [Package.Manifest.Trait] = [],

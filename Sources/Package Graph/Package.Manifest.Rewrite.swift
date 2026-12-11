@@ -1,28 +1,15 @@
 extension Package.Manifest {
 
-    /// The edits that take one manifest from branch-based dependencies with root trait unions to
-    /// versioned dependencies that request each trait where it is used.
-    ///
-    /// The plan is derived from the package's evaluation and its trait mismatches; the
-    /// `Package Graph Rewrite` module applies it to the manifest's source.
     public struct Rewrite: Swift.Sendable, Swift.Hashable {
 
-        /// The version every `branch: "main"` dependency on `organizations` is required from, as
-        /// `.upToNextMinor(from:)`; `nil` leaves requirements as they are.
         public let version: Version.Semantic?
 
-        /// The GitHub organizations whose dependencies are versioned.
         public let organizations: Swift.Set<Swift.String>
 
-        /// The dependencies to remove: trait requests on dependencies that no target references.
         public let removals: Swift.Set<Swift.String>
 
-        /// For each dependency, the traits whose request to condition on the package's own traits
-        /// that guard every use of that dependency.
         public let conditions: [Swift.String: [Swift.String: Swift.Set<Swift.String>]]
 
-        /// Dependencies whose trait requests are mismatches but that test targets use. Removing
-        /// them would break the tests, so they are left for a nested test package.
         public let retained: Swift.Set<Swift.String>
 
         public init(
@@ -43,9 +30,6 @@ extension Package.Manifest {
 
 extension Package.Manifest.Rewrite {
 
-    /// The plan for `evaluation`, from the mismatches `Package.Trait.Mismatch.all(in:)` found in it.
-    ///
-    /// Dependency identities are lowercased, as SwiftPM compares them.
     public init(
         evaluation: Package.Manifest.Evaluation,
         mismatches: [Package.Trait.Mismatch],
@@ -98,12 +82,6 @@ extension Package.Manifest.Rewrite {
 
 extension Package.Manifest.Rewrite {
 
-    /// The organizations in `json`, the one-line array of names that `institute organizations`
-    /// prints, for example `["swift-atoms","swift-molecules"]`; `nil` when `json` is not such an
-    /// array or names no organization.
-    ///
-    /// The organizations come from the Institute's roster rather than from this package, which
-    /// sits in the compositions layer and must not depend on the Institute's control tooling.
     public static func organizations(parsing json: Swift.String) -> Swift.Set<Swift.String>? {
         let text = trimmed(json)
         guard text.first == "[", text.last == "]" else { return nil }
@@ -122,7 +100,6 @@ extension Package.Manifest.Rewrite {
         return organizations
     }
 
-    /// `text` without the whitespace at its start and end.
     private static func trimmed(_ text: some Swift.StringProtocol) -> Swift.String {
         Swift.String(text.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
     }

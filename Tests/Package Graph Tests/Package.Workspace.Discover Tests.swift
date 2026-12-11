@@ -157,7 +157,6 @@ extension `Package.Workspace.Discover Tests`.`Package.Workspace.discover`.Integr
         do {
             try File.Directory(path).delete.recursive()
         } catch {
-            // A directory left behind in the temporary folder is harmless.
         }
     }
 
