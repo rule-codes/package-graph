@@ -83,24 +83,36 @@ extension Package.Manifest.Rewrite {
 extension Package.Manifest.Rewrite {
 
     public static func organizations(parsing json: Swift.String) -> Swift.Set<Swift.String>? {
-        let text = trimmed(json)
+        let text = trimmed(json[...])
         guard text.first == "[", text.last == "]" else { return nil }
         let body = trimmed(text.dropFirst().dropLast())
         guard !body.isEmpty else { return nil }
         var organizations: Swift.Set<Swift.String> = []
-        for element in body.split(separator: ",", omittingEmptySubsequences: false) {
-            let quoted = trimmed(element)
+        var rest = body
+        while true {
+            let comma = rest.firstIndex(of: ",") ?? rest.endIndex
+            let quoted = trimmed(rest[..<comma])
             guard quoted.count >= 2, quoted.first == "\"", quoted.last == "\"" else { return nil }
             let name = quoted.dropFirst().dropLast()
             guard !name.isEmpty,
                 name.allSatisfy({ ($0.isLetter && $0.isLowercase) || $0.isNumber || $0 == "-" })
             else { return nil }
             organizations.insert(Swift.String(name))
+            guard comma < rest.endIndex else { break }
+            rest = rest[rest.index(after: comma)...]
         }
         return organizations
     }
 
-    private static func trimmed(_ text: some Swift.StringProtocol) -> Swift.String {
-        Swift.String(text.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
+    private static func trimmed(_ text: Swift.Substring) -> Swift.Substring {
+        var start = text.startIndex
+        var end = text.endIndex
+        while start < end, text[start].isWhitespace {
+            start = text.index(after: start)
+        }
+        while start < end, text[text.index(before: end)].isWhitespace {
+            end = text.index(before: end)
+        }
+        return text[start..<end]
     }
 }
