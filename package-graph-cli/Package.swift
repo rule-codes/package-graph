@@ -24,7 +24,7 @@ let package = Package(
             name: "Package Graph CLI",
             dependencies: [
                 .product(name: "Package Graph", package: "package-graph"),
-                .product(name: "Package Graph Rewrite", package: "package-graph"),
+                .product(name: "Package Graph Syntax", package: "package-graph"),
                 .product(name: "Command", package: "command"),
                 .product(name: "File System", package: "file-system"),
             ]

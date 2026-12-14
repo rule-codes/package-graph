@@ -3,7 +3,7 @@
     import SwiftSyntax
     import Testing
 
-    @testable import Package_Graph_Rewrite
+    @testable import Package_Graph_Syntax
 
     enum `Package.Manifest.Rewrite Tests` {}
 

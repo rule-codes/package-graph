@@ -13,12 +13,12 @@ let package = Package(
     ],
     products: [
         .library(name: "Package Graph", targets: ["Package Graph"]),
-        .library(name: "Package Graph Rewrite", targets: ["Package Graph Rewrite"]),
+        .library(name: "Package Graph Syntax", targets: ["Package Graph Syntax"]),
     ],
     traits: [
         .trait(
             name: "SwiftSyntax",
-            description: "Builds Package Graph Rewrite, which rewrites manifests with swift-syntax."
+            description: "Builds Package Graph Syntax, which reads sources and rewrites manifests with swift-syntax."
         )
     ],
     dependencies: [
@@ -52,14 +52,14 @@ let package = Package(
             path: "Sources/Package Graph"
         ),
         .target(
-            name: "Package Graph Rewrite",
+            name: "Package Graph Syntax",
             dependencies: [
                 .target(name: "Package Graph"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
             ],
-            path: "Sources/Package Graph Rewrite"
+            path: "Sources/Package Graph Syntax"
         ),
         .testTarget(
             name: "Package Graph Tests",
@@ -71,9 +71,9 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "Package Graph Rewrite Tests",
+            name: "Package Graph Syntax Tests",
             dependencies: [
-                .target(name: "Package Graph Rewrite"),
+                .target(name: "Package Graph Syntax"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
             ]

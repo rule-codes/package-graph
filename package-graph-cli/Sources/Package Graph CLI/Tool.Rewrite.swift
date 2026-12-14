@@ -1,7 +1,7 @@
 internal import Command
 internal import File_System
 internal import Package_Graph
-internal import Package_Graph_Rewrite
+internal import Package_Graph_Syntax
 
 extension Tool {
 
