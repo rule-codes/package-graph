@@ -41,8 +41,9 @@
         }
 
         @Test
-        func `a negated condition reads as gated by its trait`() {
-            #expect(Package.Trait.Gate(source: "#if !Either\nstruct Reply {}\n#endif\n") == .gated(["Either"]))
+        func `a negated trait does not gate a file`() {
+            #expect(Package.Trait.Gate(source: "#if !Either\nstruct Reply {}\n#endif\n") == .gated([]))
+            #expect(Package.Trait.Gate(source: "#if Socket && !AsyncHTTPClient && os(Linux)\nstruct Reply {}\n#endif\n") == .gated(["Socket", "os", "Linux"]))
         }
 
         @Test

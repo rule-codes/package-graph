@@ -29,8 +29,14 @@
                     self = .open
                     return
                 }
+                var negated = false
                 for token in condition.tokens(viewMode: .sourceAccurate) {
-                    if case .identifier(let name) = token.tokenKind { identifiers.insert(name) }
+                    if case .prefixOperator("!") = token.tokenKind {
+                        negated = true
+                        continue
+                    }
+                    if case .identifier(let name) = token.tokenKind, !negated { identifiers.insert(name) }
+                    negated = false
                 }
             }
             self = content ? .gated(identifiers) : .none
