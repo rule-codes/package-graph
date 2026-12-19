@@ -5,21 +5,21 @@
 
     @testable import Package_Graph_Syntax
 
-    enum `Package.Manifest.Rewrite Tests` {}
+    enum `Package.Trait.Rewrite Tests` {}
 
-    extension `Package.Manifest.Rewrite Tests` {
+    extension `Package.Trait.Rewrite Tests` {
         @Suite
-        struct `Package.Manifest.Rewrite` {}
+        struct `Package.Trait.Rewrite` {}
     }
 
-    extension `Package.Manifest.Rewrite Tests`.`Package.Manifest.Rewrite` {
+    extension `Package.Trait.Rewrite Tests`.`Package.Trait.Rewrite` {
 
         private func rewrite(
             _ source: Swift.String,
             removals: Swift.Set<Swift.String> = [],
             conditions: [Swift.String: [Swift.String: Swift.Set<Swift.String>]] = [:]
-        ) -> Package.Manifest.Revision {
-            Package.Manifest.Rewrite(
+        ) -> Package.Trait.Revision {
+            Package.Trait.Rewrite(
                 version: Version.Semantic(parsing: "0.0.100"),
                 organizations: ["swift-atoms", "swift-molecules"],
                 removals: removals,
@@ -160,7 +160,7 @@
         }
     }
 
-    extension `Package.Manifest.Rewrite Tests`.`Package.Manifest.Rewrite` {
+    extension `Package.Trait.Rewrite Tests`.`Package.Trait.Rewrite` {
 
         private func evaluation(
             dependencies: [Swift.String: [Package.Dependency.Evaluation.Trait]],
@@ -198,7 +198,7 @@
                     .init(name: "Tests", kind: .test, dependencies: [.product(name: "Point", package: "swift-point")]),
                 ]
             )
-            let plan = Package.Manifest.Rewrite(
+            let plan = Package.Trait.Rewrite(
                 evaluation: evaluation,
                 mismatches: Package.Trait.Mismatch.all(in: [evaluation]),
                 version: Version.Semantic(parsing: "0.0.100"),
@@ -211,7 +211,7 @@
         }
     }
 
-    extension `Package.Manifest.Rewrite Tests`.`Package.Manifest.Rewrite` {
+    extension `Package.Trait.Rewrite Tests`.`Package.Trait.Rewrite` {
 
         @Test
         func `the organizations parse from the array institute organizations prints`() {
@@ -223,11 +223,11 @@
             ]
             let roster = "[" + names.map { "\"\($0)\"" }.joined(separator: ",") + "]"
 
-            let organizations = Package.Manifest.Rewrite.organizations(parsing: roster + "\n")
+            let organizations = Package.Trait.Rewrite.organizations(parsing: roster + "\n")
 
             #expect(organizations?.count == 19)
             #expect(organizations?.contains("swift-bipm") == true)
-            #expect(Package.Manifest.Rewrite.organizations(parsing: #"[ "swift-atoms" , "swift-iso" ]"#) == ["swift-atoms", "swift-iso"])
+            #expect(Package.Trait.Rewrite.organizations(parsing: #"[ "swift-atoms" , "swift-iso" ]"#) == ["swift-atoms", "swift-iso"])
         }
 
         @Test(arguments: [
@@ -235,7 +235,7 @@
             #"["Swift-Atoms"]"#, #"[swift-atoms]"#, #"["swift atoms"]"#, #"{"organizations": ["swift-atoms"]}"#,
         ])
         func `anything but a non-empty array of organization names is refused`(input: Swift.String) {
-            #expect(Package.Manifest.Rewrite.organizations(parsing: input) == nil)
+            #expect(Package.Trait.Rewrite.organizations(parsing: input) == nil)
         }
     }
 #endif

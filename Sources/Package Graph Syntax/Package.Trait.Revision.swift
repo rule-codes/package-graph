@@ -1,7 +1,7 @@
 #if SwiftSyntax
     public import Package_Graph
 
-    extension Package.Manifest {
+    extension Package.Trait {
 
         public struct Revision: Swift.Sendable, Swift.Hashable {
 

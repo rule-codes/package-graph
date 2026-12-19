@@ -1,4 +1,4 @@
-extension Package.Manifest {
+extension Package.Trait {
 
     public struct Rewrite: Swift.Sendable, Swift.Hashable {
 
@@ -28,7 +28,7 @@ extension Package.Manifest {
     }
 }
 
-extension Package.Manifest.Rewrite {
+extension Package.Trait.Rewrite {
 
     public init(
         evaluation: Package.Manifest.Evaluation,
@@ -80,7 +80,7 @@ extension Package.Manifest.Rewrite {
     }
 }
 
-extension Package.Manifest.Rewrite {
+extension Package.Trait.Rewrite {
 
     public static func organizations(parsing json: Swift.String) -> Swift.Set<Swift.String>? {
         let text = trimmed(json[...])

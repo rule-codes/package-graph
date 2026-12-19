@@ -4,14 +4,14 @@
     internal import SwiftSyntax
     internal import SwiftSyntaxBuilder
 
-    extension Package.Manifest.Rewrite {
+    extension Package.Trait.Rewrite {
 
-        public func apply(to source: Swift.String) -> Package.Manifest.Revision {
+        public func apply(to source: Swift.String) -> Package.Trait.Revision {
             let rewriter = Rewriter(self)
             let rewritten = rewriter.rewrite(Parser.parse(source: source))
             let census = Census(organizations: self.organizations)
             census.walk(rewritten)
-            return Package.Manifest.Revision(
+            return Package.Trait.Revision(
                 source: rewritten.description,
                 versioned: rewriter.versioned,
                 removed: rewriter.removed,
@@ -21,7 +21,7 @@
         }
     }
 
-    extension Package.Manifest.Rewrite {
+    extension Package.Trait.Rewrite {
 
         fileprivate struct Declaration {
             let call: FunctionCallExprSyntax
@@ -58,12 +58,12 @@
         }
 
         fileprivate final class Rewriter: SyntaxRewriter {
-            let plan: Package.Manifest.Rewrite
+            let plan: Package.Trait.Rewrite
             var versioned: Cardinal = .zero
             var removed: [Swift.String] = []
             var conditioned: [Swift.String] = []
 
-            init(_ plan: Package.Manifest.Rewrite) {
+            init(_ plan: Package.Trait.Rewrite) {
                 self.plan = plan
                 super.init(viewMode: .sourceAccurate)
             }
