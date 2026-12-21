@@ -1,5 +1,6 @@
 internal import File_System
 private import Package_Manager
+private import Package_Manager_Model
 
 extension Package {
 
