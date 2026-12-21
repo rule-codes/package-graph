@@ -55,9 +55,9 @@ let package = Package(
             name: "Package Graph Syntax",
             dependencies: [
                 .target(name: "Package Graph"),
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-                .product(name: "SwiftParser", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["SwiftSyntax"])),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["SwiftSyntax"])),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax", condition: .when(traits: ["SwiftSyntax"])),
             ],
             path: "Sources/Package Graph Syntax"
         ),
@@ -68,14 +68,15 @@ let package = Package(
                 .product(name: "Environment", package: "environment"),
                 .product(name: "File System", package: "file-system"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "Path", package: "path"),
             ]
         ),
         .testTarget(
             name: "Package Graph Syntax Tests",
             dependencies: [
                 .target(name: "Package Graph Syntax"),
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-                .product(name: "SwiftParser", package: "swift-syntax"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["SwiftSyntax"])),
+                .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["SwiftSyntax"])),
             ]
         ),
     ],
