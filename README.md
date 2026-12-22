@@ -1,18 +1,52 @@
 # package-graph
 
-Use this package when you have a folder of local SwiftPM packages and need to know how they depend on each other: what a change to one package affects, in what order to build them, or where the cycles are. Start from `Package.Workspace.discover(at:configuration:)` and build a `Package.Graph` from the result. Use `Package.Trait.Mismatch.all(in:)` to find trait requests that SwiftPM's resolver never sees, and the `Package Graph Syntax` product, behind the trait `SwiftSyntax`, to move branch dependencies to versions with `Package.Manifest.Rewrite` and to read which traits a target's sources are wholly behind with `Package.Trait.Gate`. The `package-graph` command runs the same queries from the command line; it is the package [package-graph-cli](https://github.com/rule-codes/package-graph-cli), so the libraries do not take its dependencies. The manifest types themselves come from the `Package Manager Model` product of package-manager.
+Use this package when you have a folder of local SwiftPM packages and need to know how they depend on each other: what a change to one package affects, in what order to build them, or where the cycles are.
 
-## Laws
+Class: composition.
 
-- Discovery walks the folder breadth first, two levels below the root by default, with the root itself at level zero. A folder that holds a `Package.swift` is a package and is not searched further, so packages nested inside another package are not found. Folders whose names start with a dot are skipped.
-- `Package.Workspace.discover(at:configuration:)` fails as a whole when one manifest can't be loaded. `Package.Workspace.evaluations(at:configuration:)` keeps going and returns the folders it could not evaluate. Manifests load at most 8 at a time by default (`Package.Workspace.Configuration.concurrency`), and always at least one.
-- `Package.Graph.dependencies` and `Package.Graph.dependents` are the graph's edges in each direction, as `Package.Graph.Edges`: `direct(of:)`, `transitive(of:)` and `waves(of:depth:)`. A dependency on a package outside the workspace still counts in `graph.dependencies`. `Package.Graph.dot()`, `Package.Graph.cycles()`, `Package.Graph.components()` and `Package.Graph.order()` only see packages in the workspace.
-- `Package.Graph.Edges.waves(of:depth:)` returns one wave per distance. A package appears once, in the wave of its shortest path, so in a diamond the top package is in wave 2 only. A depth of zero returns no waves.
-- `Package.Graph.order()` is the topological order: it lists dependencies before their dependents and throws `Package.Graph.Error.cycle` when the graph has a cycle.
-- `Package.Graph.components()` returns the strongly connected components. `Package.Graph.cycles()` reports every strongly connected component of two or more packages, plus any package that depends on itself. Names inside a cycle are sorted, and the cycles are sorted. `Package.Graph.dot()` sorts its nodes and edges by name, so its output is stable.
-- A dependency used only by a test target counts as unused for trait mismatches. A use with only a platform condition counts as unconditional. A trait request conditioned on a trait that enables the guarding trait, directly or through other traits, is not a mismatch.
-- A `Package.Manifest.Rewrite` built from an evaluation removes an unused dependency only when no target, test targets included, refers to it. Otherwise it keeps it in `retained`. The `default` trait is never conditioned.
-- Applying a rewrite versions only `branch: "main"` requirements of `url:` dependencies on github.com under the listed organizations, as `.upToNextMinor(from:)`. A dependency is matched by the last path component of its location, lowercased and without `.git`. Any other branch or revision on those organizations is left in place and reported in `unreached`. The rest of the manifest keeps its layout, and guard traits are written in sorted order.
-- `Package.Manifest.Rewrite.organizations(parsing:)` accepts only a non-empty JSON array of quoted names made of lowercase letters, digits and hyphens. An empty name, a trailing comma or any other shape returns nil.
-- `Package Graph Syntax` is empty unless the trait `SwiftSyntax` is enabled, so a consumer of `Package Graph` alone does not build swift-syntax. The trait is not a default.
-- The `package-graph` command and its exit statuses are described in the README of [package-graph-cli](https://github.com/rule-codes/package-graph-cli).
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/package-graph", branch: "main")`
+- `.product(name: "Package Graph", package: "package-graph")`
+- `.product(name: "Package Graph Syntax", package: "package-graph")`
+
+## Products
+
+- `Package Graph` (library)
+- `Package Graph Syntax` (library)
+
+## Traits
+
+- `SwiftSyntax`
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### Package_Graph
+
+- `Package.Graph` (struct)
+- `Package.Graph.Cycle` (struct)
+- `Package.Graph.Edges` (struct)
+- `Package.Graph.Error` (enum)
+- `Package.Graph.Wave` (struct)
+- `Package.Trait` (enum)
+- `Package.Trait.Mismatch` (struct)
+- `Package.Trait.Rewrite` (struct)
+- `Package.Trait.Use` (enum)
+- `Package.Workspace` (struct)
+- `Package.Workspace.Configuration` (struct)
+- `Package.Workspace.Error` (enum)
+
+### Package_Graph_Syntax
+
+- `Package.Trait.Gate` (enum)
+- `Package.Trait.Revision` (struct)
