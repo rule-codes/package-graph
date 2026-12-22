@@ -190,6 +190,7 @@ extension Package.Workspace {
         let executable = configuration.executable?.string ?? Package.Manager.launcher
         let bound = Swift.max(1, Swift.Int(clamping: configuration.concurrency))
         var results: [Loaded] = []
+        results.reserveCapacity(directories.count)
         var index = directories.startIndex
         while index < directories.endIndex {
             let upper = Swift.min(index + bound, directories.endIndex)
@@ -213,6 +214,7 @@ extension Package.Workspace {
                     }
                 }
                 var indexed: [(Swift.Int, Loaded)] = []
+                indexed.reserveCapacity(chunk.count)
                 for try await pair in group {
                     indexed.append(pair)
                 }

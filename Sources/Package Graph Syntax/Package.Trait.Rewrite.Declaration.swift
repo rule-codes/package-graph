@@ -70,6 +70,7 @@
 
             override func visit(_ node: ArrayElementListSyntax) -> ArrayElementListSyntax {
                 var kept: [ArrayElementSyntax] = []
+                kept.reserveCapacity(node.count)
                 for element in node {
                     if let declaration = Declaration(element.expression),
                         self.plan.removals.contains(declaration.identity)
@@ -114,7 +115,11 @@
                         let element = elements[position]
                         guard let name = Self.name(of: element.expression), let guards = traits[name]
                         else { continue }
-                        let condition = guards.sorted().map { "\"\($0)\"" }.joined(separator: ", ")
+                        var condition = ""
+                        for guardName in guards.sorted() {
+                            if !condition.isEmpty { condition += ", " }
+                            condition += "\"\(guardName)\""
+                        }
                         elements[position] = element.with(
                             \.expression,
                             ExprSyntax(".trait(name: \(literal: name), condition: .when(traits: [\(raw: condition)]))")
