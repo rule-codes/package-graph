@@ -112,6 +112,39 @@ extension `Package.Workspace.Discover Tests`.`Package.Workspace.discover`.Integr
     }
 
     @Test(.timeLimit(.minutes(1)))
+    func `evaluations name each manifest that evaluates and each directory that does not`() async throws {
+        let root = try makeTempDirectory()
+        defer { deleteTempDirectory(root) }
+
+        try writePackage(atDirectory: root / "swift-leaf", name: "swift-leaf", dependencies: [])
+        let broken = root / "swift-broken"
+        try File.Directory(broken).create.recursive()
+        try File(broken / "Package.swift").write.atomic("// swift-tools-version: 6.4\nlet package = 1 +\n")
+
+        let result = try await Package.Workspace.evaluations(at: root)
+
+        #expect(result.evaluations.map(\.evaluation.name) == ["swift-leaf"])
+        #expect(result.failures.map(\.string) == [broken.string])
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a manifest that does not evaluate fails the discovery, naming its directory`() async throws {
+        let root = try makeTempDirectory()
+        defer { deleteTempDirectory(root) }
+
+        let broken = root / "swift-broken"
+        try File.Directory(broken).create.recursive()
+        try File(broken / "Package.swift").write.atomic("// swift-tools-version: 6.4\nlet package = 1 +\n")
+
+        do throws(Package.Workspace.Error) {
+            _ = try await Package.Workspace.discover(at: root)
+            Issue.record("expected throw")
+        } catch {
+            #expect(error.detail.contains(broken.string))
+        }
+    }
+
+    @Test(.timeLimit(.minutes(1)))
     func `a nonexistent root throws missing`() async throws {
         let root = Path::Path(
             "/tmp/this-path-does-not-exist-\(Swift.Int.random(in: 0...Swift.Int.max))"

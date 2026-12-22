@@ -54,3 +54,6 @@ extension Package.Graph.Edges {
         return waves
     }
 }
+
+extension Package.Graph.Edges: Swift.Equatable {}
+extension Package.Graph.Edges: Swift.Hashable {}

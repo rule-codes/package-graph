@@ -228,3 +228,6 @@ extension Package.Workspace {
         }
     }
 }
+
+extension Package.Workspace: Swift.Equatable {}
+extension Package.Workspace: Swift.Hashable {}

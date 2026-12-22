@@ -1,6 +1,6 @@
 extension Package.Workspace {
 
-    public enum Error: Swift.Error, Swift.Sendable, Swift.Hashable {
+    public enum Error: Swift.Error, Swift.Hashable {
 
         case missing(Swift.String)
 

@@ -55,10 +55,7 @@ extension Package.Trait.Mismatch {
 
         init(_ evaluation: Package.Manifest.Evaluation) {
             self.evaluation = evaluation
-            let targets = Swift.Dictionary(
-                evaluation.targets.map { ($0.name.underlying, $0) },
-                uniquingKeysWith: { first, _ in first }
-            )
+            let targets = Swift.Dictionary(uniqueKeysWithValues: evaluation.targets.map { ($0.name.underlying, $0) })
             var reached: Swift.Set<Swift.String> = []
             var pending = evaluation.products.flatMap { $0.targets.map(\.underlying) }
             while let name = pending.popLast() {
@@ -112,10 +109,7 @@ extension Package.Trait.Mismatch.Usage {
     }
 
     func closure(of traits: Swift.Set<Swift.String>) -> Swift.Set<Swift.String> {
-        let enables = Swift.Dictionary(
-            self.evaluation.traits.map { ($0.name, $0.enabledTraits) },
-            uniquingKeysWith: { first, _ in first }
-        )
+        let enables = Swift.Dictionary(uniqueKeysWithValues: self.evaluation.traits.map { ($0.name, $0.enabledTraits) })
         var closure: Swift.Set<Swift.String> = []
         var pending = Swift.Array(traits)
         while let trait = pending.popLast() {

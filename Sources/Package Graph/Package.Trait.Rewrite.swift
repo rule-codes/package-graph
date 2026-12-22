@@ -83,7 +83,7 @@ extension Package.Trait.Rewrite {
 extension Package.Trait.Rewrite {
 
     public static func organizations(parsing json: Swift.String) -> Swift.Set<Swift.String>? {
-        let text = trimmed(json[...])
+        let text = trimmed(Substring(json))
         guard text.first == "[", text.last == "]" else { return nil }
         let body = trimmed(text.dropFirst().dropLast())
         guard !body.isEmpty else { return nil }

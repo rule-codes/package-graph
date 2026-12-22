@@ -410,3 +410,38 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
         #expect(graph.dot() == expected)
     }
 }
+
+extension `Package.Graph Tests`.`Package.Graph`.Unit {
+    private func manifest(_ name: Swift.String, _ dependencies: [Swift.String]) -> Package.Manifest {
+        Package.Manifest(
+            name: Package.Name(_unchecked: name),
+            toolsVersion: Version.Tools(major: 6, minor: 3),
+            dependencies: dependencies.map {
+                Package.Dependency(source: .path("../\($0)"), name: Package.Name(_unchecked: $0), products: ["Library"])
+            }
+        )
+    }
+
+    @Test
+    func `the transitive dependencies of a package are all it reaches, itself only through a cycle`() throws {
+        let graph = Package.Graph(
+            try Package.Workspace(root: temporary(), manifests: [manifest("a", ["b", "c"]), manifest("b", ["c"]), manifest("c", [])])
+        )
+
+        #expect(graph.dependencies.transitive(of: "a") == ["b", "c"])
+        #expect(graph.dependents.transitive(of: "c") == ["a", "b"])
+        #expect(graph.dependencies.transitive(of: "c").isEmpty)
+    }
+
+    @Test
+    func `two cycles come in the order of their members`() throws {
+        let graph = Package.Graph(
+            try Package.Workspace(
+                root: temporary(),
+                manifests: [manifest("c", ["d"]), manifest("d", ["c"]), manifest("a", ["b"]), manifest("b", ["a"])]
+            )
+        )
+
+        #expect(graph.cycles().map(\.nodes) == [["a", "b"], ["c", "d"]])
+    }
+}
