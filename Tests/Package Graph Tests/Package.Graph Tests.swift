@@ -160,6 +160,17 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
     }
 
     @Test
+    func `Graphs of the same manifests in another order are equal`() throws {
+        let leaf = Package.Manifest(name: "swift-leaf", toolsVersion: Version.Tools(major: 6, minor: 3))
+        let other = Package.Manifest(name: "swift-other", toolsVersion: Version.Tools(major: 6, minor: 3))
+        let first = Package.Graph(try Package.Workspace(root: temporary(), manifests: [leaf, other]))
+        let second = Package.Graph(try Package.Workspace(root: temporary(), manifests: [other, leaf]))
+        let equal = first == second
+
+        #expect(equal)
+    }
+
+    @Test
     func `Empty graph: structural queries return empty results`() throws {
         let workspace = try Package.Workspace(root: temporary(), manifests: [])
         let graph = Package.Graph(workspace)

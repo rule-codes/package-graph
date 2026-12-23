@@ -26,7 +26,7 @@ extension Package {
             var nameByNode: [Graph::Graph.Node<Package.Manifest>: Package.Name] = [:]
             var builder = Graph::Graph.Sequential<Package.Manifest, Package.Manifest>.Builder()
 
-            for manifest in workspace.manifests {
+            for manifest in workspace.manifests.sorted(by: { $0.name < $1.name }) {
                 manifestByName[manifest.name] = manifest
                 let node = builder.allocate(manifest)
                 nodeByName[manifest.name] = node
@@ -120,3 +120,6 @@ extension Package.Graph {
         return output
     }
 }
+
+extension Package.Graph: Swift.Equatable {}
+extension Package.Graph: Swift.Hashable {}
