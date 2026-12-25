@@ -1,30 +1,22 @@
+import Product_Macro
+
 extension Package.Trait {
 
+    @Memberwise
     public struct Rewrite: Swift.Sendable, Swift.Hashable {
 
         public let version: Version.Semantic?
 
         public let organizations: Swift.Set<Swift.String>
 
+        @Default([])
         public let removals: Swift.Set<Swift.String>
 
+        @Default([:])
         public let conditions: [Swift.String: [Swift.String: Swift.Set<Swift.String>]]
 
+        @Default([])
         public let retained: Swift.Set<Swift.String>
-
-        public init(
-            version: Version.Semantic?,
-            organizations: Swift.Set<Swift.String>,
-            removals: Swift.Set<Swift.String> = [],
-            conditions: [Swift.String: [Swift.String: Swift.Set<Swift.String>]] = [:],
-            retained: Swift.Set<Swift.String> = []
-        ) {
-            self.version = version
-            self.organizations = organizations
-            self.removals = removals
-            self.conditions = conditions
-            self.retained = retained
-        }
     }
 }
 

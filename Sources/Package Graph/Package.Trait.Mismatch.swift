@@ -1,5 +1,8 @@
+import Product_Macro
+
 extension Package.Trait {
 
+    @Memberwise
     public struct Mismatch: Swift.Sendable, Swift.Hashable {
 
         public let package: Package.Name
@@ -11,19 +14,5 @@ extension Package.Trait {
         public let use: Package.Trait.Use
 
         public let consequences: [Package.Dependency.Evaluation.Identity]?
-
-        public init(
-            package: Package.Name,
-            dependency: Package.Dependency.Evaluation.Identity,
-            traits: [Package.Dependency.Evaluation.Trait],
-            use: Package.Trait.Use,
-            consequences: [Package.Dependency.Evaluation.Identity]?
-        ) {
-            self.package = package
-            self.dependency = dependency
-            self.traits = traits
-            self.use = use
-            self.consequences = consequences
-        }
     }
 }
