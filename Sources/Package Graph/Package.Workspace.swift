@@ -23,7 +23,7 @@ extension Package.Workspace {
         at root: Path::Path,
         configuration: Configuration = .init()
     ) async throws(Self.Error) -> Self {
-        guard directoryExists(at: root) else {
+        guard entries(of: root) != nil else {
             throw .missing(root.string)
         }
 
@@ -51,7 +51,7 @@ extension Package.Workspace {
         evaluations: [(directory: Path::Path, evaluation: Package.Manifest.Evaluation)],
         failures: [Path::Path]
     ) {
-        guard directoryExists(at: root) else {
+        guard entries(of: root) != nil else {
             throw .missing(root.string)
         }
         let packageDirectories = directories(under: root, depth: configuration.depth)
@@ -79,12 +79,11 @@ extension Package.Workspace {
 
 extension Package.Workspace {
 
-    private static func directoryExists(at path: Path::Path) -> Swift.Bool {
+    private static func entries(of directory: Path::Path) -> [File.Directory.Entry]? {
         do throws(File.Directory.Contents.Error) {
-            _ = try File.Directory(path).entries()
-            return true
+            return try File.Directory(directory).entries()
         } catch {
-            return false
+            return nil
         }
     }
 
@@ -104,27 +103,15 @@ extension Package.Workspace {
                 continue
             }
 
-            guard depth < limit else { continue }
-
-            let entries: [File.Directory.Entry]
-            do throws(File.Directory.Contents.Error) {
-                entries = try File.Directory(current).entries()
-            } catch {
-                continue
-            }
+            guard depth < limit, let entries = entries(of: current) else { continue }
 
             for entry in entries where entry.type == .directory {
                 guard let nameString = Swift.String(entry.name),
-                    !nameString.hasPrefix(".")
+                    !nameString.hasPrefix("."),
+                    let path = entry.validPath
                 else { continue }
 
-                let component: File.Path.Component
-                do throws(Path::Path.Component.Error) {
-                    component = try entry.name.component()
-                } catch {
-                    continue
-                }
-                queue.append((current / component, depth.add.saturating(.one)))
+                queue.append((path, depth.add.saturating(.one)))
             }
         }
         return found
@@ -141,44 +128,7 @@ extension Package.Workspace {
         do throws(Package.Manager.Error) {
             return try body(Package.Manager(executable: executable), File.Directory(directory))
         } catch {
-            throw Self.error(error, at: directory)
-        }
-    }
-
-    private static func error(_ error: Package.Manager.Error, at directory: Path::Path) -> Self.Error {
-        switch error {
-        case .execution:
-            .subprocess(directory.string)
-
-        case .command(let termination, let stderr):
-            .manifest("'\(directory.string)' \(termination): \(Swift.String(decoding: stderr, as: UTF8.self))")
-
-        case .output:
-            .manifest(directory.string)
-
-        case .manifest:
-            .decoding(directory.string)
-
-        case .build:
-            .manifest("'\(directory.string)' unexpected build error")
-
-        case .state:
-            .manifest("'\(directory.string)' unexpected resolved-state error")
-
-        case .locked:
-            .manifest("'\(directory.string)' unexpected workspace-lock error")
-
-        case .timedOut:
-            .manifest("'\(directory.string)' unexpected deadline error")
-
-        case .manifestUnavailable(let directory):
-            .manifest("'\(directory)' manifest unavailable")
-
-        case .manifestChanged(let directory):
-            .manifest("'\(directory)' manifest changed during evaluation")
-
-        case .toolchain:
-            .subprocess("'\(directory.string)' toolchain unavailable")
+            throw Self.Error(error, at: directory)
         }
     }
 
@@ -188,46 +138,49 @@ extension Package.Workspace {
         with body: @escaping @Sendable (Package.Manager, File.Directory) throws(Package.Manager.Error) -> Loaded
     ) async throws(Self.Error) -> [Loaded] {
         let executable = configuration.executable?.string ?? Package.Manager.launcher
-        let bound = Swift.max(1, Swift.Int(clamping: configuration.concurrency))
+        let bound = Swift.max(.one, configuration.concurrency)
         var results: [Loaded] = []
         results.reserveCapacity(directories.count)
-        var index = directories.startIndex
-        while index < directories.endIndex {
-            let upper = Swift.min(index + bound, directories.endIndex)
-            let chunk = Swift.Array(directories[index..<upper])
+        var rest = directories[...]
+        while !rest.isEmpty {
+            let chunk = rest.prefix(bound)
             results.append(contentsOf: try await load(chunk, executable: executable, with: body))
-            index = upper
+            rest = rest.dropFirst(bound)
         }
         return results
     }
 
     private static func load<Loaded: Swift.Sendable>(
-        _ chunk: [Path::Path],
+        _ chunk: Swift.ArraySlice<Path::Path>,
         executable: Swift.String,
         with body: @escaping @Sendable (Package.Manager, File.Directory) throws(Package.Manager.Error) -> Loaded
     ) async throws(Self.Error) -> [Loaded] {
-        do {
-            return try await withThrowingTaskGroup(of: (Swift.Int, Loaded).self) { group in
-                for (offset, directory) in chunk.enumerated() {
-                    group.addTask {
-                        (offset, try load(directory, executable: executable, with: body))
+        var indexed = await withTaskGroup(of: (Swift.Int, Swift.Result<Loaded, Self.Error>).self) { group in
+            for (offset, directory) in chunk.enumerated() {
+                group.addTask {
+                    let result = Swift.Result { () throws(Self.Error) in
+                        try load(directory, executable: executable, with: body)
                     }
+                    return (offset, result)
                 }
-                var indexed: [(Swift.Int, Loaded)] = []
-                indexed.reserveCapacity(chunk.count)
-                for try await pair in group {
-                    indexed.append(pair)
-                }
-                indexed.sort { $0.0 < $1.0 }
-                return indexed.map { $0.1 }
             }
-        } catch let error as Self.Error {
-            throw error
-        } catch is CancellationError {
-            throw .subprocess("concurrent manifest load cancelled")
-        } catch {
-            throw .subprocess("unexpected error during concurrent manifest load: \(error)")
+            var indexed: [(Swift.Int, Swift.Result<Loaded, Self.Error>)] = []
+            indexed.reserveCapacity(chunk.count)
+            for await pair in group {
+                indexed.append(pair)
+            }
+            return indexed
         }
+        indexed.sort { $0.0 < $1.0 }
+        var loaded: [Loaded] = []
+        loaded.reserveCapacity(indexed.count)
+        for (_, result) in indexed {
+            switch result {
+            case .success(let value): loaded.append(value)
+            case .failure(let error): throw error
+            }
+        }
+        return loaded
     }
 }
 

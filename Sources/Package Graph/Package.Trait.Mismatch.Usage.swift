@@ -55,12 +55,15 @@ extension Package.Trait.Mismatch {
 
         init(_ evaluation: Package.Manifest.Evaluation) {
             self.evaluation = evaluation
-            let targets = Swift.Dictionary(uniqueKeysWithValues: evaluation.targets.map { ($0.name.underlying, $0) })
+            let targets = Swift.Dictionary(
+                evaluation.targets.map { ($0.name.underlying, $0.dependencies) },
+                uniquingKeysWith: +
+            )
             var reached: Swift.Set<Swift.String> = []
             var pending = evaluation.products.flatMap { $0.targets.map(\.underlying) }
             while let name = pending.popLast() {
-                guard let target = targets[name], reached.insert(name).inserted else { continue }
-                for dependency in target.dependencies {
+                guard let dependencies = targets[name], reached.insert(name).inserted else { continue }
+                for dependency in dependencies {
                     switch dependency {
                     case .target(let local):
                         pending.append(local.underlying)
@@ -74,8 +77,7 @@ extension Package.Trait.Mismatch {
                 }
             }
             var conditions: [Swift.String: [Swift.Set<Swift.String>?]] = [:]
-            for name in reached {
-                guard let target = targets[name] else { continue }
+            for target in evaluation.targets where reached.contains(target.name.underlying) {
                 for dependency in target.dependencies {
                     let token: Swift.String
                     switch dependency {
@@ -109,7 +111,10 @@ extension Package.Trait.Mismatch.Usage {
     }
 
     func closure(of traits: Swift.Set<Swift.String>) -> Swift.Set<Swift.String> {
-        let enables = Swift.Dictionary(uniqueKeysWithValues: self.evaluation.traits.map { ($0.name, $0.enabledTraits) })
+        let enables = Swift.Dictionary(
+            self.evaluation.traits.map { ($0.name, $0.enabledTraits) },
+            uniquingKeysWith: +
+        )
         var closure: Swift.Set<Swift.String> = []
         var pending = Swift.Array(traits)
         while let trait = pending.popLast() {

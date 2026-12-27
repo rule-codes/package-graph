@@ -105,13 +105,12 @@ extension Package.Graph {
     }
 
     public func dot() -> Swift.String {
-        let sortedNames = manifestByName.keys.sorted()
+        let sources = forward.sorted { $0.key < $1.key }
         var output = "digraph PackageGraph {\n"
-        for name in sortedNames {
-            output += "  \"\(name.underlying)\";\n"
+        for source in sources {
+            output += "  \"\(source.key.underlying)\";\n"
         }
-        for source in sortedNames {
-            guard let targets = forward[source] else { continue }
+        for (source, targets) in sources {
             for target in targets.sorted() where manifestByName[target] != nil {
                 output += "  \"\(source.underlying)\" -> \"\(target.underlying)\";\n"
             }

@@ -231,11 +231,111 @@
         }
 
         @Test(arguments: [
-            "", "[]", "[ ]", "swift-atoms", #""swift-atoms""#, #"["swift-atoms",]"#, #"["", "swift-atoms"]"#,
+            "", "[]", #"["]"#, #"[""]"#, #"["a]"#, #"[a"]"#, "[\"a\"", "\"a\"]", "[ ]", "swift-atoms", #""swift-atoms""#, #"["swift-atoms",]"#, #"["", "swift-atoms"]"#,
             #"["Swift-Atoms"]"#, #"[swift-atoms]"#, #"["swift atoms"]"#, #"{"organizations": ["swift-atoms"]}"#,
         ])
         func `anything but a non-empty array of organization names is refused`(input: Swift.String) {
             #expect(Package.Trait.Rewrite.organizations(parsing: input) == nil)
+        }
+
+        @Test
+        func `names of targets count as uses of a package only where no target has the name`() {
+            let evaluation = evaluation(
+                dependencies: ["base": [.init(name: "A")], "named": [.init(name: "A")], "p": [.init(name: "A")]],
+                targets: [
+                    .init(name: "P", kind: .regular),
+                    .init(name: "Base", kind: .regular),
+                    .init(name: "base", kind: .regular),
+                    .init(name: "Tests", kind: .test, dependencies: [.byName("Named"), .byName("base"), .target(name: "P")]),
+                ]
+            )
+            let mismatches = Package.Trait.Mismatch.all(in: [evaluation])
+            let plan = Package.Trait.Rewrite(evaluation: evaluation, mismatches: mismatches, version: nil, organizations: [])
+
+            #expect(plan.retained == ["named"])
+            #expect(plan.removals == ["base", "p"])
+            #expect(plan.conditions.isEmpty)
+        }
+
+        @Test
+        func `the mismatches of another package are no part of the plan`() {
+            let evaluation = evaluation(dependencies: ["base": [.init(name: "A")]], targets: [.init(name: "P", kind: .regular)])
+            let other = Package.Trait.Mismatch(
+                package: "other",
+                dependency: "base",
+                traits: [.init(name: "A")],
+                use: .unused,
+                consequences: nil
+            )
+            let plan = Package.Trait.Rewrite(evaluation: evaluation, mismatches: [other], version: nil, organizations: [])
+
+            #expect(plan == Package.Trait.Rewrite(version: nil, organizations: []))
+        }
+
+        @Test(arguments: [
+            #".package(url: base + "swift-point", branch: "main")"#,
+            #".package(path: "/")"#,
+            #".package(name: "swift-point")"#,
+            #".package(url: "https://github.com/swift-atoms/\(name)", branch: "main")"#,
+            #".package(path: "github.com/swift-atoms/swift-point", branch: "main")"#,
+            #".package(url: "https://github.com", branch: "main")"#,
+            #".package(url: "https://example.com/swift-atoms/swift-point", branch: "main")"#,
+            #".package(url: "https://github.com/swift-atoms/swift-point", branch: "next")"#,
+            #".package(url: "https://github.com/swift-atoms/swift-point", from: "1.0.0")"#,
+            #".product(url: "https://github.com/swift-atoms/swift-point", branch: "main")"#,
+            #"package(url: "https://github.com/swift-atoms/swift-point", branch: "main")"#,
+        ])
+        func `what names no main branch of a known organization stays as it is`(declaration: Swift.String) {
+            let source = "let dependencies = [\(declaration)]"
+            let outcome = rewrite(source)
+
+            #expect(outcome.source == source)
+            #expect(outcome.versioned == 0)
+            #expect(outcome.removed.isEmpty)
+        }
+
+        @Test
+        func `without a version no branch is rewritten, and each is reported`() {
+            let source = #"let d = [.package(url: "https://github.com/swift-atoms/Swift-Point.git", branch: "main")]"#
+            let outcome = Package.Trait.Rewrite(version: nil, organizations: ["swift-atoms"]).apply(to: source)
+
+            #expect(outcome.source == source)
+            #expect(outcome.versioned == 0)
+            #expect(outcome.unreached == ["swift-point"])
+        }
+
+        @Test
+        func `the last dependency goes and the one before it stays, on one line`() {
+            let outcome = rewrite(
+                #"let d = [.package(path: "../a"), .package(path: "../b.git")]"#,
+                removals: ["b"]
+            )
+
+            #expect(outcome.source == #"let d = [.package(path: "../a"), ]"#)
+            #expect(outcome.removed == ["b"])
+        }
+
+        @Test
+        func `only the literal names of the planned traits get a condition`() {
+            let outcome = rewrite(
+                #"let d = [.package(path: "../a", traits: [ "One" , .defaults, .trait(condition: nil), .other(name: "Two"), .trait(name: "Two"), name])]"#,
+                conditions: ["a": ["One": ["B", "A"], "Two": ["C"]]]
+            )
+
+            #expect(
+                outcome.source
+                    == #"let d = [.package(path: "../a", traits: [ .trait(name: "One", condition: .when(traits: ["A", "B"])) , .defaults, .trait(condition: nil), .other(name: "Two"), .trait(name: "Two", condition: .when(traits: ["C"])), name])]"#
+            )
+            #expect(outcome.conditioned == ["a.One", "a.Two"])
+        }
+
+        @Test
+        func `traits given by a variable or not at all get no condition`() {
+            let source = #"let d = [.package(path: "../a", traits: traits), .package(path: "../a")]"#
+            let outcome = rewrite(source, conditions: ["a": ["One": ["A"]]])
+
+            #expect(outcome.source == source)
+            #expect(outcome.conditioned.isEmpty)
         }
     }
 #endif

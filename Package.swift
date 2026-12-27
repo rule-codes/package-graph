@@ -59,7 +59,6 @@ let package = Package(
                 .target(name: "Package Graph"),
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["SwiftSyntax"])),
                 .product(name: "SwiftParser", package: "swift-syntax", condition: .when(traits: ["SwiftSyntax"])),
-                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax", condition: .when(traits: ["SwiftSyntax"])),
                 .product(name: "Product Macro", package: "product", condition: .when(traits: ["SwiftSyntax"])),
             ],
             path: "Sources/Package Graph Syntax"
@@ -71,6 +70,7 @@ let package = Package(
                 .product(name: "Environment", package: "environment"),
                 .product(name: "File System", package: "file-system"),
                 .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
+                .product(name: "Package Manager", package: "package-manager"),
                 .product(name: "Path", package: "path"),
             ]
         ),

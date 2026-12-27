@@ -2,7 +2,6 @@
     public import Package_Graph
     internal import SwiftParser
     internal import SwiftSyntax
-    internal import SwiftSyntaxBuilder
 
     extension Package.Trait.Rewrite {
 
@@ -44,16 +43,13 @@
                 else { return nil }
                 var components = text.split(separator: "/").map(Swift.String.init)
                 guard var last = components.popLast() else { return nil }
-                if last.hasSuffix(".git") { last.removeLast(4) }
+                if last.hasSuffix(".git") { last = Swift.String(last.dropLast(4)) }
                 self.call = call
                 self.identity = last.lowercased()
-                if location.label?.text == "url", let host = components.firstIndex(of: "github.com"),
-                    components.indices.contains(host + 1)
-                {
-                    self.organization = components[host + 1]
-                } else {
-                    self.organization = nil
-                }
+                self.organization =
+                    location.label?.text == "url"
+                    ? components.drop { $0 != "github.com" }.dropFirst().first
+                    : nil
             }
         }
 
@@ -80,9 +76,6 @@
                     }
                     kept.append(element)
                 }
-                if let index = kept.indices.last, node.last?.trailingComma != nil, kept[index].trailingComma == nil {
-                    kept[index] = kept[index].with(\.trailingComma, .commaToken())
-                }
                 return super.visit(ArrayElementListSyntax(kept))
             }
 
@@ -90,47 +83,57 @@
                 guard let declaration = Declaration(ExprSyntax(node)) else {
                     return super.visit(node)
                 }
-                var call = node
-                if let version = self.plan.version, let organization = declaration.organization,
-                    self.plan.organizations.contains(organization),
-                    let index = call.arguments.firstIndex(where: { argument in
-                        argument.label?.text == "branch"
-                            && argument.expression.as(StringLiteralExprSyntax.self)?.representedLiteralValue == "main"
-                    })
-                {
-                    let branch = call.arguments[index]
-                    call.arguments[index] = LabeledExprSyntax(
-                        leadingTrivia: branch.leadingTrivia,
-                        expression: ExprSyntax(".upToNextMinor(from: \(literal: version.description))"),
-                        trailingComma: branch.trailingComma
-                    )
-                    self.versioned = self.versioned.add.saturating(.one)
-                }
-                if let traits = self.plan.conditions[declaration.identity],
-                    let index = call.arguments.firstIndex(where: { $0.label?.text == "traits" }),
-                    let array = call.arguments[index].expression.as(ArrayExprSyntax.self)
-                {
-                    var elements = array.elements
-                    for position in elements.indices {
-                        let element = elements[position]
-                        guard let name = Self.name(of: element.expression), let guards = traits[name]
-                        else { continue }
-                        var condition = ""
-                        for guardName in guards.sorted() {
-                            if !condition.isEmpty { condition += ", " }
-                            condition += "\"\(guardName)\""
-                        }
-                        elements[position] = element.with(
-                            \.expression,
-                            ExprSyntax(".trait(name: \(literal: name), condition: .when(traits: [\(raw: condition)]))")
-                                .with(\.leadingTrivia, element.expression.leadingTrivia)
-                                .with(\.trailingTrivia, element.expression.trailingTrivia)
-                        )
-                        self.conditioned.append("\(declaration.identity).\(name)")
+                let version = declaration.organization.map(self.plan.organizations.contains) == true ? self.plan.version : nil
+                let traits = self.plan.conditions[declaration.identity]
+                guard version != nil || traits != nil else { return ExprSyntax(node) }
+                let arguments = node.arguments.map { argument in
+                    switch argument.label?.text {
+                    case "branch":
+                        self.versioned(argument, at: version)
+
+                    case "traits":
+                        self.conditioned(argument, of: declaration.identity, on: traits)
+
+                    default:
+                        argument
                     }
-                    call.arguments[index].expression = ExprSyntax(array.with(\.elements, elements))
                 }
-                return ExprSyntax(call)
+                return ExprSyntax(node.with(\.arguments, LabeledExprListSyntax(arguments)))
+            }
+
+            private func versioned(_ branch: LabeledExprSyntax, at version: Version.Semantic?) -> LabeledExprSyntax {
+                guard let version,
+                    branch.expression.as(StringLiteralExprSyntax.self)?.representedLiteralValue == "main"
+                else { return branch }
+                self.versioned = self.versioned.add.saturating(.one)
+                return LabeledExprSyntax(
+                    leadingTrivia: branch.leadingTrivia,
+                    expression: Self.parsed(".upToNextMinor(from: \(version.description.debugDescription))"),
+                    trailingComma: branch.trailingComma
+                )
+            }
+
+            private func conditioned(
+                _ request: LabeledExprSyntax,
+                of identity: Swift.String,
+                on traits: [Swift.String: Swift.Set<Swift.String>]?
+            ) -> LabeledExprSyntax {
+                guard let traits, let array = request.expression.as(ArrayExprSyntax.self) else { return request }
+                let elements = array.elements.map { element in
+                    guard let name = Self.name(of: element.expression), let guards = traits[name]
+                    else { return element }
+                    self.conditioned.append("\(identity).\(name)")
+                    let leading = element.expression.leadingTrivia
+                    let trailing = element.expression.trailingTrivia
+                    let request = ".trait(name: \(name.debugDescription), condition: .when(traits: \(guards.sorted())))"
+                    return element.with(\.expression, Self.parsed("\(leading)\(request)\(trailing)"))
+                }
+                return request.with(\.expression, ExprSyntax(array.with(\.elements, ArrayElementListSyntax(elements))))
+            }
+
+            private static func parsed(_ source: Swift.String) -> ExprSyntax {
+                var parser = Parser(source)
+                return ExprSyntax.parse(from: &parser)
             }
 
             static func name(of expression: ExprSyntax) -> Swift.String? {

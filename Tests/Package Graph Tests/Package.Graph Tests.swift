@@ -455,4 +455,30 @@ extension `Package.Graph Tests`.`Package.Graph`.Unit {
 
         #expect(graph.cycles().map(\.nodes) == [["a", "b"], ["c", "d"]])
     }
+
+    @Test
+    func `a package that depends on itself is in no wave of its own`() throws {
+        let graph = Package.Graph(
+            try Package.Workspace(root: temporary(), manifests: [manifest("a", ["a", "b"]), manifest("b", ["a"]), manifest("c", ["c"])])
+        )
+
+        #expect(graph.dependencies.waves(of: "a").map(\.packages) == [["b"]])
+        #expect(graph.dependencies.waves(of: "c").isEmpty)
+        #expect(graph.dependencies.transitive(of: "a") == ["a", "b"])
+    }
+
+    @Test
+    func `a wave holds only the packages no earlier wave holds, and depth zero holds none`() throws {
+        let graph = Package.Graph(
+            try Package.Workspace(
+                root: temporary(),
+                manifests: [manifest("a", ["b", "c"]), manifest("b", ["c", "d"]), manifest("c", []), manifest("d", ["b"])]
+            )
+        )
+
+        #expect(graph.dependencies.waves(of: "a").map(\.packages) == [["b", "c"], ["d"]])
+        #expect(graph.dependencies.waves(of: "a").map(\.depth) == [1, 2])
+        #expect(graph.dependencies.waves(of: "a", depth: 0).isEmpty)
+        #expect(graph.dependencies.transitive(of: "a") == ["b", "c", "d"])
+    }
 }

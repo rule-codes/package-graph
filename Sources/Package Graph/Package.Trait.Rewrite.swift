@@ -81,30 +81,24 @@ extension Package.Trait.Rewrite {
         guard !body.isEmpty else { return nil }
         var organizations: Swift.Set<Swift.String> = []
         var rest = body
-        while true {
-            let comma = rest.firstIndex(of: ",") ?? rest.endIndex
-            let quoted = trimmed(rest[..<comma])
-            guard quoted.count >= 2, quoted.first == "\"", quoted.last == "\"" else { return nil }
+        repeat {
+            let quoted = trimmed(rest.prefix { $0 != "," })
+            guard quoted.first == "\"", quoted.last == "\"" else { return nil }
             let name = quoted.dropFirst().dropLast()
             guard !name.isEmpty,
                 name.allSatisfy({ ($0.isLetter && $0.isLowercase) || $0.isNumber || $0 == "-" })
             else { return nil }
             organizations.insert(Swift.String(name))
-            guard comma < rest.endIndex else { break }
-            rest = rest[rest.index(after: comma)...]
-        }
+            rest = rest.drop { $0 != "," }
+        } while rest.popFirst() != nil
         return organizations
     }
 
     private static func trimmed(_ text: Swift.Substring) -> Swift.Substring {
-        var start = text.startIndex
-        var end = text.endIndex
-        while start < end, text[start].isWhitespace {
-            start = text.index(after: start)
+        var trimmed = text.drop(while: \.isWhitespace)
+        while trimmed.last?.isWhitespace == true {
+            trimmed = trimmed.dropLast()
         }
-        while start < end, text[text.index(before: end)].isWhitespace {
-            end = text.index(before: end)
-        }
-        return text[start..<end]
+        return trimmed
     }
 }
