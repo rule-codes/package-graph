@@ -124,7 +124,7 @@ extension Package.Workspace {
                 } catch {
                     continue
                 }
-                queue.append((current / component, depth + .one))
+                queue.append((current / component, depth.add.saturating(.one)))
             }
         }
         return found

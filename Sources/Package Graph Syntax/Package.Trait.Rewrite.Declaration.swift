@@ -104,7 +104,7 @@
                         expression: ExprSyntax(".upToNextMinor(from: \(literal: version.description))"),
                         trailingComma: branch.trailingComma
                     )
-                    self.versioned += .one
+                    self.versioned = self.versioned.add.saturating(.one)
                 }
                 if let traits = self.plan.conditions[declaration.identity],
                     let index = call.arguments.firstIndex(where: { $0.label?.text == "traits" }),

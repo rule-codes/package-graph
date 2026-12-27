@@ -49,7 +49,7 @@ extension Package.Graph.Edges {
                 }
             }
             current = next
-            distance += .one
+            distance = distance.add.saturating(.one)
         }
         return waves
     }
