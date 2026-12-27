@@ -13,7 +13,7 @@
                 conditions: ["a": ["T": ["U"]]]
             )
             let source = #"[.package(url: "https://github.com/o/a.git", branch: "main", traits: ["T"]), .package(path: "b")]"#
-            Self.record("Package.Trait.Rewrite.apply(to:)", expected: 327) {
+            Self.record("Package.Trait.Rewrite.apply(to:)", expected: 323) {
                 Benchmark.consume(rewrite.apply(to: source))
             }
         }

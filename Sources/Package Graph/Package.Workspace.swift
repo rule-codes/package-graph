@@ -155,7 +155,7 @@ extension Package.Workspace {
         executable: Swift.String,
         with body: @escaping @Sendable (Package.Manager, File.Directory) throws(Package.Manager.Error) -> Loaded
     ) async throws(Self.Error) -> [Loaded] {
-        var indexed = await withTaskGroup(of: (Swift.Int, Swift.Result<Loaded, Self.Error>).self) { group in
+        let indexed = await withTaskGroup(of: (Swift.Int, Swift.Result<Loaded, Self.Error>).self) { group in
             for (offset, directory) in chunk.enumerated() {
                 group.addTask {
                     let result = Swift.Result { () throws(Self.Error) in
@@ -171,10 +171,15 @@ extension Package.Workspace {
             }
             return indexed
         }
-        indexed.sort { $0.0 < $1.0 }
+        return try values(of: indexed)
+    }
+
+    private static func values<Loaded>(
+        of indexed: [(Swift.Int, Swift.Result<Loaded, Self.Error>)]
+    ) throws(Self.Error) -> [Loaded] {
         var loaded: [Loaded] = []
         loaded.reserveCapacity(indexed.count)
-        for (_, result) in indexed {
+        for (_, result) in indexed.sorted(by: { $0.0 < $1.0 }) {
             switch result {
             case .success(let value): loaded.append(value)
             case .failure(let error): throw error
