@@ -32,8 +32,8 @@ extension Package.Workspace.Error {
     internal init(_ error: Package.Manager.Error, at directory: Path::Path) {
         self =
             switch error {
-            case .execution:
-                .subprocess(directory.string)
+            case .execution(let cause):
+                .subprocess("'\(directory.string)' \(cause)")
 
             case .command(let termination, let stderr), .build(let termination, _, let stderr):
                 .manifest("'\(directory.string)' \(termination): \(Swift.String(decoding: stderr, as: UTF8.self))")

@@ -1,4 +1,5 @@
 import Package_Manager
+import Process
 import Testing
 
 @testable import Package_Graph
@@ -7,7 +8,7 @@ import Testing
 struct `Package.Workspace.Error Tests` {
 
     @Test(arguments: [
-        (Package.Manager.Error.execution, Package.Workspace.Error.subprocess("/w/p")),
+        (Package.Manager.Error.execution(.executableNotFound("swift")), Package.Workspace.Error.subprocess("'/w/p' executableNotFound(\"swift\")")),
         (.output, .manifest("/w/p")),
         (.manifest, .decoding("/w/p")),
         (.state, .manifest("'/w/p' unexpected resolved-state error")),

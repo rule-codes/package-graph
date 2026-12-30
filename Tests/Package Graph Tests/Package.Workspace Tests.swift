@@ -177,8 +177,11 @@
             try await within { root in
                 try write(manifest("root"), at: root)
                 let configuration = Package.Workspace.Configuration(executable: root / "absent")
-                await #expect(throws: Package.Workspace.Error.subprocess(root.string)) {
+                await #expect {
                     _ = try await Package.Workspace.discover(at: root, configuration: configuration)
+                } throws: { error in
+                    guard case .subprocess(let detail) = error as? Package.Workspace.Error else { return false }
+                    return detail.hasPrefix("'\(root.string)' ")
                 }
             }
         }
