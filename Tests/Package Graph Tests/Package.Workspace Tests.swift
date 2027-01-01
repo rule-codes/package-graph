@@ -2,11 +2,12 @@
     import Environment
     import File_System
     import Path
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     import Package_Graph
 
-    @Suite(.timeLimit(.minutes(1)))
+    @Suite(.hang)
     struct `Package.Workspace Tests` {}
 
     extension `Package.Workspace Tests` {

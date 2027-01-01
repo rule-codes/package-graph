@@ -1,6 +1,7 @@
 import Environment
 import File_System
 import Path
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 @testable import Package_Graph
@@ -18,7 +19,7 @@ extension `Package.Workspace.Discover Tests` {
 
 extension `Package.Workspace.Discover Tests`.`Package.Workspace.discover`.Integration {
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `minimal workspace yields one manifest`() async throws {
         let root = try makeTempDirectory()
         defer { deleteTempDirectory(root) }
@@ -35,7 +36,7 @@ extension `Package.Workspace.Discover Tests`.`Package.Workspace.discover`.Integr
         #expect(workspace.manifests[0].dependencies.isEmpty)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `chain workspace yields three manifests with correct adjacency`() async throws {
         let root = try makeTempDirectory()
         defer { deleteTempDirectory(root) }
@@ -75,7 +76,7 @@ extension `Package.Workspace.Discover Tests`.`Package.Workspace.discover`.Integr
         #expect(bIndex < aIndex)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `diamond workspace yields four manifests, no cycles`() async throws {
         let root = try makeTempDirectory()
         defer { deleteTempDirectory(root) }
@@ -111,7 +112,7 @@ extension `Package.Workspace.Discover Tests`.`Package.Workspace.discover`.Integr
         #expect(graph.cycles().isEmpty)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `evaluations name each manifest that evaluates and each directory that does not`() async throws {
         let root = try makeTempDirectory()
         defer { deleteTempDirectory(root) }
@@ -127,7 +128,7 @@ extension `Package.Workspace.Discover Tests`.`Package.Workspace.discover`.Integr
         #expect(result.failures.map(\.string) == [broken.string])
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a manifest that does not evaluate fails the discovery, naming its directory`() async throws {
         let root = try makeTempDirectory()
         defer { deleteTempDirectory(root) }
@@ -144,7 +145,7 @@ extension `Package.Workspace.Discover Tests`.`Package.Workspace.discover`.Integr
         }
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a nonexistent root throws missing`() async throws {
         let root = Path::Path(
             "/tmp/this-path-does-not-exist-\(Swift.Int.random(in: 0...Swift.Int.max))"
@@ -157,7 +158,7 @@ extension `Package.Workspace.Discover Tests`.`Package.Workspace.discover`.Integr
         }
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `an empty workspace throws empty`() async throws {
         let root = try makeTempDirectory()
         defer { deleteTempDirectory(root) }
